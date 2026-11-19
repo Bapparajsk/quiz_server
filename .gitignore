@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+coverage/
+*.log
+
+/generated/prisma
+/prisma/migrations
+
+# ai agents
+.agents
+.claude
+.windsurf
