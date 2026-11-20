@@ -1,11 +1,7 @@
 import type { RequestHandler } from "express";
-import { prisma } from "@/lib/prisma";
-import { devConfig } from "@/config/dev";
+import { getUserByClerkId } from "@/services/user-cache.service";
 
 export const getMe: RequestHandler = async (_req, res) => {
-    const user = await prisma.user.findUnique({
-        where: { clerk_user_id: _req.userId }
-    });
-
+    const user = await getUserByClerkId(_req.userId);
     return res.json(user);
 };
