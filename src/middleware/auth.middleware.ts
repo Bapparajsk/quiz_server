@@ -5,13 +5,13 @@ import { devConfig } from "@/config/dev.js";
 export const authMiddleware: RequestHandler = (req, res, next) => {
 
     if (devConfig.skipAuth) {
-        req.userId = "dev-user";
+        req.userId = devConfig.userId;
         return next();
     }
 
-    const { userId } = getAuth(req);
+    const { userId, isAuthenticated } = getAuth(req);
 
-    if (!userId) {
+    if (!isAuthenticated || !userId) {
         res.status(401).json({ error: "Unauthorized" });
         return;
     }

@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "dev-skip-auth": "tsx watch src/server.ts -- --skip-auth",
+    "dev:sa": "tsx watch src/server.ts -- --skip-auth",
     "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
