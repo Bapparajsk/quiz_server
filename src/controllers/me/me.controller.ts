@@ -7,12 +7,5 @@ export const getMe: RequestHandler = async (_req, res) => {
         where: { clerk_user_id: _req.userId }
     });
 
-    await prisma.user.update({
-        where: { clerk_user_id: devConfig.userId },
-        data: {
-            avatar: "rabbit"
-        }
-    })
-
     return res.json(user);
 };
