@@ -17,6 +17,7 @@ async function start() {
     console.log(`🟢 Redis connected`);
   });
 
+
   let isShuttingDown = false;
 
   const shutdown = async (signal: string) => {

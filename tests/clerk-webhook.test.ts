@@ -12,7 +12,7 @@ test("rejects Clerk webhook requests without a valid signature", async (t) => {
   console.error = () => {};
 
   const { clerkWebhookRouter } = await import(
-    "../src/routes/v1/clerk-webhook.routes.js"
+    "../src/routes/v1/webhook/clerk-webhook.routes.js"
   );
   const app = express();
   app.use("/api/v1/webhooks/clerk", clerkWebhookRouter);

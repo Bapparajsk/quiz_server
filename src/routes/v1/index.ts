@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { meRouter } from "../me.routes.js";
+import { meRouter } from "./me/me.routes";
 
 export const v1Routes = Router();
 
