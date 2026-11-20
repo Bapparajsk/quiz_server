@@ -4,6 +4,7 @@ import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { redis } from "./lib/redis.js";
 import { initializeWebSocket } from "./lib/websocket.js";
+import { devConfig } from "./config/dev.js";
 
 async function start() {
   await redis.connect();
@@ -15,6 +16,8 @@ async function start() {
     console.log(`🚀 API listening on http://localhost:${env.PORT}`);
     console.log(`🔌 Socket.IO listening on /ws`);
     console.log(`🟢 Redis connected`);
+    console.log(`Authentication : ${devConfig.skipAuth ? "SKIPPED (DEV)" : "ENABLED"}`)
+
   });
 
 
