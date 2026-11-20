@@ -7,6 +7,7 @@ import { routes } from "@/routes/index.js";
 
 test("exposes the me route under v1 only", async (t) => {
   const app = express();
+  app.use(express.json());
   app.use(routes);
   app.use(errorMiddleware);
 
@@ -25,9 +26,14 @@ test("exposes the me route under v1 only", async (t) => {
   assert.ok(address && typeof address !== "string");
   const baseUrl = `http://127.0.0.1:${address.port}`;
 
-  const versionedResponse = await fetch(`${baseUrl}/api/v1/me`);
-  const legacyResponse = await fetch(`${baseUrl}/api/me`);
+  const request = {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({}),
+  };
+  const versionedResponse = await fetch(`${baseUrl}/api/v1/me/update`, request);
+  const legacyResponse = await fetch(`${baseUrl}/api/me/update`, request);
 
-  assert.equal(versionedResponse.status, 200);
+  assert.equal(versionedResponse.status, 400);
   assert.equal(legacyResponse.status, 404);
 });

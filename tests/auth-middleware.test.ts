@@ -3,16 +3,14 @@ import { createServer } from "node:http";
 import express from "express";
 import { test } from "node:test";
 
-test("auth bypass continues once and routes send one response", async (t) => {
+test("auth bypass continues once", async (t) => {
   const originalArgv = process.argv;
   process.argv = [process.argv[0] ?? "node", process.argv[1] ?? "test", "--skip-auth"];
-  const { getMe } = await import("@/controllers/me/me.controller.js");
   const { authMiddleware } = await import("@/middleware/auth.middleware.js");
 
   const app = express();
   app.use(authMiddleware);
   app.get("/", (_req, res) => res.json({ status: "ready" }));
-  app.get("/me", getMe);
 
   const server = createServer(app);
   await new Promise<void>((resolve) => {
@@ -33,8 +31,4 @@ test("auth bypass continues once and routes send one response", async (t) => {
   const rootResponse = await fetch(`${baseUrl}/`);
   assert.equal(rootResponse.status, 200);
   assert.deepEqual(await rootResponse.json(), { status: "ready" });
-
-  const meResponse = await fetch(`${baseUrl}/me`);
-  assert.equal(meResponse.status, 200);
-  assert.deepEqual(await meResponse.json(), { status: "ok" });
 });

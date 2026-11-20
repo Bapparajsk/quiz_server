@@ -1,24 +1,24 @@
 import type { RequestHandler } from "express";
 import { prisma } from "@/lib/prisma";
-import { filterObject, isEmptyObject } from "@/utils/filterObject";
 import { AppError } from "@/utils/appError";
+import type { UpdateUserInput } from "@/zod/user";
 
 export const updateMe: RequestHandler = async (req, res) => {
+    const data: UpdateUserInput = req.body;
 
-    const data = filterObject(req.body);
-
-    if(isEmptyObject(data) ) {
-        throw new AppError("Can not Empty data set", 401);
+    if (Object.keys(data).length === 0) {
+        throw new AppError("Provide at least one field to update", 400);
     }
 
-    await prisma.user.update({
+    const { count } = await prisma.user.updateMany({
         where: { clerk_user_id: req.userId },
-        data
-    })
+        data,
+    });
 
-    // todo update clerk user data
+    if (count === 0) {
+        throw new AppError("User profile not found", 404);
+    }
 
-    return res.json({
-        updated: true
-    })
+    // TODO: Decide whether profile changes should also update Clerk.
+    return res.json({ updated: true });
 };
