@@ -1,0 +1,5 @@
+const args = process.argv.slice(2);
+
+export const devConfig = {
+    skipAuth: args.includes("--skip-auth"),
+};
