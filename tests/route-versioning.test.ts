@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import express from "express";
 import { test } from "node:test";
-import { errorMiddleware } from "../src/middleware/error.middleware.js";
-import { routes } from "../src/routes/index.js";
+import { errorMiddleware } from "@/middleware/error.middleware.js";
+import { routes } from "@/routes/index.js";
 
-test("keeps the legacy me route as an alias of the versioned route", async (t) => {
+test("exposes the me route under v1 only", async (t) => {
   const app = express();
   app.use(routes);
   app.use(errorMiddleware);
@@ -28,6 +28,6 @@ test("keeps the legacy me route as an alias of the versioned route", async (t) =
   const versionedResponse = await fetch(`${baseUrl}/api/v1/me`);
   const legacyResponse = await fetch(`${baseUrl}/api/me`);
 
-  assert.equal(versionedResponse.status, legacyResponse.status);
-  assert.deepEqual(await versionedResponse.json(), await legacyResponse.json());
+  assert.equal(versionedResponse.status, 200);
+  assert.equal(legacyResponse.status, 404);
 });

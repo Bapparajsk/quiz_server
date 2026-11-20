@@ -1,6 +1,6 @@
 import { getAuth } from "@clerk/express";
 import type { RequestHandler } from "express";
-import { devConfig } from "../config/dev.js";
+import { devConfig } from "@/config/dev.js";
 
 export const authMiddleware: RequestHandler = (req, res, next) => {
 

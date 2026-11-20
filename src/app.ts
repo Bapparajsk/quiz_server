@@ -1,10 +1,15 @@
 import express from "express";
 import cors from "cors";
 import { clerkMiddleware } from "@clerk/express";
-import { requestLogger, errorMiddleware, authMiddleware, compressionMiddleware } from "./middleware";
-import { routes } from "./routes/index.js";
-import { env } from "./config/env.js";
-import { clerkWebhookRouter } from "./routes/v1/webhook/clerk-webhook.routes.js";
+import {
+    requestLogger,
+    errorMiddleware,
+    authMiddleware,
+    compressionMiddleware,
+} from "@/middleware/index.js";
+import { routes } from "@/routes/index.js";
+import { env } from "@/config/env.js";
+import { clerkWebhookRouter } from "@/routes/v1/webhook/clerk-webhook.routes.js";
 
 export const app = express();
 

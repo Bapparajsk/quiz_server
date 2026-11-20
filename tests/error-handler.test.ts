@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import express from "express";
 import { test } from "node:test";
-import { errorMiddleware } from "../src/middleware/error.middleware.js";
-import { AppError } from "../src/utils/appError.js";
-import { asyncHandler } from "../src/utils/asyncHandler.js";
+import { errorMiddleware } from "@/middleware/error.middleware.js";
+import { AppError } from "@/utils/appError.js";
+import { asyncHandler } from "@/utils/asyncHandler.js";
 
 test("returns custom errors and hides unexpected error details", async (t) => {
   const app = express();

@@ -1,10 +1,10 @@
 
 import { createServer } from "node:http";
-import { app } from "./app.js";
-import { env } from "./config/env.js";
-import { redis } from "./lib/redis.js";
-import { initializeWebSocket } from "./lib/websocket.js";
-import { devConfig } from "./config/dev.js";
+import { app } from "@/app.js";
+import { env } from "@/config/env.js";
+import { redis } from "@/lib/redis.js";
+import { initializeWebSocket } from "@/lib/websocket.js";
+import { devConfig } from "@/config/dev.js";
 
 async function start() {
   await redis.connect();

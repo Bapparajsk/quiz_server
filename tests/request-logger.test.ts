@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import express from "express";
 import { test } from "node:test";
-import { requestLogger } from "../src/middleware/request-logger.middleware.js";
+import { requestLogger } from "@/middleware/request-logger.middleware.js";
 
 test("logs request status with an icon without exposing query strings", async (t) => {
   const app = express();

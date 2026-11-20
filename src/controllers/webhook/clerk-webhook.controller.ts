@@ -1,8 +1,8 @@
 import { verifyWebhook } from "@clerk/express/webhooks";
 import type { RequestHandler } from "express";
-import { prisma } from "../../lib/prisma.js";
-import { env } from "../../config/env.js";
-import { AppError } from "../../utils/appError.js";
+import { prisma } from "@/lib/prisma.js";
+import { env } from "@/config/env.js";
+import { AppError } from "@/utils/appError.js";
 
 export const handleClerkWebhook: RequestHandler = async (req, res) => {
     if (!env.CLERK_WEBHOOK_SIGNING_SECRET) {

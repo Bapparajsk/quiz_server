@@ -1,5 +1,5 @@
 import type { ErrorRequestHandler } from "express";
-import { AppError } from "../utils/appError.js";
+import { AppError } from "@/utils/appError.js";
 
 export const errorMiddleware: ErrorRequestHandler = (error, _req, res, next) => {
     if (res.headersSent) {

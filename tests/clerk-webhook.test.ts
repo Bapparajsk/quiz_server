@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import express from "express";
 import { test } from "node:test";
-import { errorMiddleware } from "../src/middleware/error.middleware.js";
+import { errorMiddleware } from "@/middleware/error.middleware.js";
 
 test("rejects Clerk webhook requests without a valid signature", async (t) => {
   const originalSecret = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
@@ -12,7 +12,7 @@ test("rejects Clerk webhook requests without a valid signature", async (t) => {
   console.error = () => {};
 
   const { clerkWebhookRouter } = await import(
-    "../src/routes/v1/webhook/clerk-webhook.routes.js"
+    "@/routes/v1/webhook/clerk-webhook.routes.js"
   );
   const app = express();
   app.use("/api/v1/webhooks/clerk", clerkWebhookRouter);

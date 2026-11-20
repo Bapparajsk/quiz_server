@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import express from "express";
 import { test } from "node:test";
-import { getMe } from "../src/controllers/me/me.controller.js";
-import { authMiddleware } from "../src/middleware/auth.middleware.js";
 
 test("auth bypass continues once and routes send one response", async (t) => {
   const originalArgv = process.argv;
-  process.argv = [process.argv[0] ?? "node", process.argv[1] ?? "test", "skip=true"];
+  process.argv = [process.argv[0] ?? "node", process.argv[1] ?? "test", "--skip-auth"];
+  const { getMe } = await import("@/controllers/me/me.controller.js");
+  const { authMiddleware } = await import("@/middleware/auth.middleware.js");
 
   const app = express();
   app.use(authMiddleware);

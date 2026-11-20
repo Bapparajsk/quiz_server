@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { test } from "node:test";
 import { io as createSocketClient } from "socket.io-client";
-import { initializeWebSocket } from "../src/lib/websocket.js";
+import { initializeWebSocket } from "@/lib/websocket.js";
 
 test("echoes events sent by clients", async (t) => {
   const httpServer = createServer();

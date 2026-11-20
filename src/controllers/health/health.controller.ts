@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
-import { redis } from "../../lib/redis.js";
-import { getWebSocketServer } from "../../lib/websocket.js";
+import { redis } from "@/lib/redis.js";
+import { getWebSocketServer } from "@/lib/websocket.js";
 
 export const getHealth: RequestHandler = async (_req, res) => {
     try {

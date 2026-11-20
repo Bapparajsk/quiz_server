@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "dev-skip-auth": "tsx watch src/server.ts -- --skip-auth",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/websocket.test.ts tests/error-handler.test.ts tests/route-versioning.test.ts tests/request-logger.test.ts tests/compression.test.ts tests/clerk-webhook.test.ts"
@@ -35,6 +35,7 @@
     "prisma": "^7.10.1",
     "socket.io-client": "^4.8.4",
     "tsx": "^4.19.3",
+    "tsc-alias": "^1.8.16",
     "typescript": "^5.8.2"
   },
   "engines": {
