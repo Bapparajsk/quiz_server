@@ -30,6 +30,8 @@ Clerk middleware is registered in `src/app.ts`, and `src/middleware/auth.middlew
 
 REST paths are registered in `src/routes/index.ts`; versioned endpoints live under `src/routes/v1/`, and route modules connect paths to endpoint logic in `src/controllers/`. New API endpoints should be added under `/api/v1`. Define Zod schemas for routes that accept input, then validate them with `validateBody(schema)` from `src/middleware/validate.ts`. Current REST endpoints are GET-only and do not need input schemas.
 
+Express compresses eligible responses when the client supports compression (for example, by sending `Accept-Encoding: gzip`).
+
 Wrap asynchronous controller handlers with `asyncHandler` from `src/utils/asyncHandler.ts` to forward rejected promises to Express error handling.
 
 Throw `AppError` from `src/utils/appError.ts` to return a specific 4xx response. Unexpected errors are logged and return `500 Internal server error` without exposing internal details.

@@ -1,14 +1,16 @@
 import express from "express";
 import cors from "cors";
+import compression from "compression";
 import { clerkMiddleware } from "@clerk/express";
-import { authMiddleware } from "./middleware/auth.middleware.js";
-import { errorMiddleware } from "./middleware/error.middleware.js";
+import { requestLogger, errorMiddleware, authMiddleware, compressionMiddleware } from "./middleware";
 import { routes } from "./routes/index.js";
 import { env } from "./config/env.js";
 
 export const app = express();
 
+app.use(requestLogger);
 app.use(cors());
+app.use(compressionMiddleware);
 app.use(express.json());
 // app.use(clerkMiddleware({
 //     publishableKey: env.CLERK_PUBLISHABLE_KEY,
