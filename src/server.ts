@@ -9,35 +9,69 @@ async function start() {
   await redis.connect();
 
   const server = createServer(app);
-  const webSocketServer = initializeWebSocket(server);
+  const io = initializeWebSocket(server);
 
   server.listen(env.PORT, () => {
-    console.log(`API listening on http://localhost:${env.PORT}`);
-    console.log(`Socket.IO listening on http://localhost:${env.PORT}/ws`);
+    console.log(`🚀 API listening on http://localhost:${env.PORT}`);
+    console.log(`🔌 Socket.IO listening on /ws`);
+    console.log(`🟢 Redis connected`);
   });
 
-  const shutdown = async () => {
-    webSocketServer.close(async (error) => {
-      if (error) {
-        console.error("Failed to close Socket.IO server:", error);
+  let isShuttingDown = false;
+
+  const shutdown = async (signal: string) => {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+
+    console.log(`\n⏳ Received ${signal}. Shutting down...`);
+
+    try {
+      // Close Socket.IO and its underlying HTTP server
+      await new Promise<void>((resolve) => {
+        io.close(() => resolve());
+      });
+
+      console.log("🔌 Socket.IO closed");
+
+      // Close Redis safely
+      if (redis.isReady) {
+        await redis.quit();
+      } else if (redis.isOpen) {
+        await redis.disconnect();
       }
 
-      try {
-        await redis.quit();
-      } catch (redisError) {
-        console.error("Failed to close Redis connection:", redisError);
-      }
-    });
+      console.log("🔴 Redis disconnected");
+
+      const uptime = process.uptime();
+      const cpu = process.cpuUsage();
+
+      const systemInfo = [
+        "========== PROCESS METRICS ==========",
+        `Uptime      : ${(uptime / 60).toFixed(2)} minutes`,
+        `CPU User    : ${(cpu.user / 1000).toFixed(2)} ms`,
+        `CPU System  : ${(cpu.system / 1000).toFixed(2)} ms`,
+        "====================================="
+      ]
+
+      console.log(systemInfo.join("\n"));
+
+      console.log("✅ Server shutdown complete");
+    } catch (error) {
+      console.error("❌ Shutdown error:", error);
+      process.exitCode = 1;
+    }
   };
 
-  process.on("SIGINT", shutdown);
-  process.on("SIGTERM", shutdown);
+  process.once("SIGINT", () => void shutdown("SIGINT"));
+  process.once("SIGTERM", () => void shutdown("SIGTERM"));
 }
 
 start().catch(async (error: unknown) => {
   console.error("Failed to start server:", error);
 
-  if (redis.isOpen) await redis.disconnect();
+  if (redis.isOpen) {
+    await redis.disconnect();
+  }
 
-  process.exit(1);
+  process.exitCode = 1;
 });
