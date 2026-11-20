@@ -17,3 +17,6 @@ coverage/
 # editor
 .vscode
 .DS_Store
+
+# setup files
+json

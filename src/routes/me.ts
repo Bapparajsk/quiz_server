@@ -1,9 +1,11 @@
 import { Router } from "express";
-import { getAuth, requireAuth } from "@clerk/express";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
 export const meRouter = Router();
 
-meRouter.get("/", requireAuth(), (req, res) => {
-  const { userId } = getAuth(req);
-  res.json({ userId });
-});
+meRouter.get(
+  "/",
+  asyncHandler(async (req, res) => {
+    res.json({ userId: req.userId });
+  }),
+);
