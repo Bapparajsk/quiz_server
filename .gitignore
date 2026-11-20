@@ -13,3 +13,7 @@ coverage/
 .agents
 .claude
 .windsurf
+
+# editor
+.vscode
+.DS_Store
