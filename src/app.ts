@@ -5,18 +5,20 @@ import { clerkMiddleware } from "@clerk/express";
 import { requestLogger, errorMiddleware, authMiddleware, compressionMiddleware } from "./middleware";
 import { routes } from "./routes/index.js";
 import { env } from "./config/env.js";
+import { clerkWebhookRouter } from "./routes/v1/clerk-webhook.routes.js";
 
 export const app = express();
 
 app.use(requestLogger);
 app.use(cors());
 app.use(compressionMiddleware);
+app.use("/api/v1/webhooks/clerk", clerkWebhookRouter);
 app.use(express.json());
-// app.use(clerkMiddleware({
-//     publishableKey: env.CLERK_PUBLISHABLE_KEY,
-//     secretKey: env.CLERK_SECRET_KEY,
-// }));
-// app.use(authMiddleware);
+app.use(clerkMiddleware({
+    publishableKey: env.CLERK_PUBLISHABLE_KEY,
+    secretKey: env.CLERK_SECRET_KEY,
+}));
+app.use(authMiddleware);
 
 app.use(routes);
 

@@ -8,6 +8,7 @@ const envSchema = z.object({
   REDIS_URL: z.string().url(),
   CLERK_PUBLISHABLE_KEY: z.string().min(1),
   CLERK_SECRET_KEY: z.string().min(1),
+  CLERK_WEBHOOK_SIGNING_SECRET: z.string().min(1).optional(),
 });
 
 export const env = envSchema.parse(process.env);

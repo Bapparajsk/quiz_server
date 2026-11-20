@@ -16,7 +16,7 @@ npm install
 npm run dev
 ```
 
-Set `DATABASE_URL`, `REDIS_URL`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY` in `.env` before starting the server. The server validates its environment at startup.
+Set `DATABASE_URL`, `REDIS_URL`, `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `CLERK_WEBHOOK_SIGNING_SECRET` in `.env` before starting the server. The server validates its environment at startup.
 
 ## Endpoints
 
@@ -24,6 +24,7 @@ Set `DATABASE_URL`, `REDIS_URL`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY`
 - `GET /health` — checks PostgreSQL and Redis (requires a Clerk session token as a bearer token)
 - `GET /api/v1/me` — returns the authenticated Clerk user ID
 - `GET /api/me` — backward-compatible alias for `/api/v1/me`
+- `POST /api/v1/webhooks/clerk` — syncs Clerk user create, update, and delete events
 - Socket.IO — connect to `http://localhost:3000` with `path: "/ws"`; clients can emit `echo` and listen for the echoed `echo` event
 
 Clerk middleware is registered in `src/app.ts`, and `src/middleware/auth.middleware.ts` rejects unauthenticated REST requests with `401 Unauthorized` before they reach route handlers. The authenticated Clerk ID is available as `req.userId`. Use `validateBody(schema)` from `src/middleware/validate.ts` to validate JSON request bodies with Zod.
@@ -35,6 +36,8 @@ Express compresses eligible responses when the client supports compression (for 
 Wrap asynchronous controller handlers with `asyncHandler` from `src/utils/asyncHandler.ts` to forward rejected promises to Express error handling.
 
 Throw `AppError` from `src/utils/appError.ts` to return a specific 4xx response. Unexpected errors are logged and return `500 Internal server error` without exposing internal details.
+
+Configure the Clerk webhook endpoint with the URL `/api/v1/webhooks/clerk` and subscribe only to `user.created`, `user.updated`, and `user.deleted`. Copy that endpoint's signing secret into `CLERK_WEBHOOK_SIGNING_SECRET`. The webhook route verifies Clerk's signature and is mounted before JSON parsing and user-session authentication.
 
 Run the WebSocket integration test with `npm test`.
 

@@ -10,13 +10,12 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/websocket.test.ts tests/error-handler.test.ts tests/route-versioning.test.ts tests/request-logger.test.ts tests/compression.test.ts"
+    "test": "tsx --test tests/websocket.test.ts tests/error-handler.test.ts tests/route-versioning.test.ts tests/request-logger.test.ts tests/compression.test.ts tests/clerk-webhook.test.ts"
   },
   "dependencies": {
     "@clerk/express": "^1.7.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "compression": "^1.8.1",
     "compression": "^1.8.2",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
@@ -27,7 +26,6 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
-    "@types/compression": "^1.8.1",
     "@types/cors": "^2.8.17",
     "@types/compression": "^1.8.1",
     "@types/express": "^5.0.1",
