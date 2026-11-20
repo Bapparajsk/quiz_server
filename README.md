@@ -22,12 +22,15 @@ Set `DATABASE_URL`, `REDIS_URL`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY`
 
 - `GET /` — API status (requires a Clerk session token as a bearer token)
 - `GET /health` — checks PostgreSQL and Redis (requires a Clerk session token as a bearer token)
-- `GET /api/me` — returns the authenticated Clerk user ID
+- `GET /api/v1/me` — returns the authenticated Clerk user ID
+- `GET /api/me` — backward-compatible alias for `/api/v1/me`
 - Socket.IO — connect to `http://localhost:3000` with `path: "/ws"`; clients can emit `echo` and listen for the echoed `echo` event
 
 Clerk middleware is registered in `src/app.ts`, and `src/middleware/auth.middleware.ts` rejects unauthenticated REST requests with `401 Unauthorized` before they reach route handlers. The authenticated Clerk ID is available as `req.userId`. Use `validateBody(schema)` from `src/middleware/validate.ts` to validate JSON request bodies with Zod.
 
-Wrap asynchronous route handlers with `asyncHandler` from `src/utils/asyncHandler.ts` to forward rejected promises to Express error handling.
+REST paths are registered in `src/routes/index.ts`; versioned endpoints live under `src/routes/v1/`, and route modules connect paths to endpoint logic in `src/controllers/`. New API endpoints should be added under `/api/v1`. Define Zod schemas for routes that accept input, then validate them with `validateBody(schema)` from `src/middleware/validate.ts`. Current REST endpoints are GET-only and do not need input schemas.
+
+Wrap asynchronous controller handlers with `asyncHandler` from `src/utils/asyncHandler.ts` to forward rejected promises to Express error handling.
 
 Throw `AppError` from `src/utils/appError.ts` to return a specific 4xx response. Unexpected errors are logged and return `500 Internal server error` without exposing internal details.
 
