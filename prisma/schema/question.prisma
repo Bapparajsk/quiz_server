@@ -1,0 +1,40 @@
+model Question {
+  id          String       @id @default(cuid())
+
+  quiz_id     String
+  quiz        Quiz         @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+
+  question    String
+  type        QuestionType @default(SINGLE_CHOICE)
+  explanation String?
+  points      Int          @default(1)
+  order       Int
+
+  options     QuestionOption[]
+  answers     QuizAnswer[]
+
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([quiz_id, order])
+  @@index([quiz_id])
+}
+
+model QuestionOption {
+  id          String   @id @default(cuid())
+
+  question_id String
+  question    Question @relation(fields: [question_id], references: [id], onDelete: Cascade)
+
+  text        String
+  is_correct  Boolean  @default(false)
+  order       Int
+
+  selected_in_answers QuizAnswerOption[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([question_id, order])
+  @@index([question_id])
+}

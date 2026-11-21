@@ -1,3 +1,4 @@
+// user related
 enum UserStatus {
   Excellent
   Good
@@ -27,4 +28,45 @@ enum ProfileAvatar {
   sunflower
   ghost
   sparkle
+}
+
+// quiz related
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+  EXPERT
+}
+
+enum QuizStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum RoomStatus {
+  WAITING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+
+enum ParticipantStatus {
+  JOINED
+  LEFT
+  REMOVED
+  FINISHED
+}
+
+// Question related
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
 }

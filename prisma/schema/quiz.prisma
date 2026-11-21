@@ -1,0 +1,134 @@
+model Quiz {
+    id          String     @id @default(cuid())
+    title       String
+    chapter     String
+    description String?
+    difficulty  Difficulty @default(MEDIUM)
+    icon        String?
+
+    duration Int // Minutes
+    status   QuizStatus @default(DRAFT)
+
+    created_by String
+    creator    User   @relation(fields: [created_by], references: [id])
+
+    questions Question[]
+    attempts  QuizAttempt[]
+    rooms     QuizRoom[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}
+
+model QuizAttempt {
+    id String @id @default(cuid())
+
+    participant_id String?          @unique
+    participant    RoomParticipant? @relation(fields: [participant_id], references: [id], onDelete: SetNull)
+
+    quiz_id String
+    quiz    Quiz   @relation(fields: [quiz_id], references: [id])
+
+    user_id String
+    user    User   @relation(fields: [user_id], references: [id])
+
+    room_id String?
+    room    QuizRoom? @relation(fields: [room_id], references: [id])
+
+    status AttemptStatus @default(IN_PROGRESS)
+
+    score     Float @default(0)
+    accuracy  Float @default(0)
+    correct   Int   @default(0)
+    incorrect Int   @default(0)
+
+    startedAt   DateTime  @default(now())
+    completedAt DateTime?
+
+    answers QuizAnswer[]
+
+    createdAt DateTime @default(now())
+
+    @@index([user_id, quiz_id])
+    @@index([room_id])
+}
+
+model QuizRoom {
+    id   String @id @default(cuid())
+    code String @unique
+
+    quiz_id String
+    quiz    Quiz   @relation(fields: [quiz_id], references: [id])
+
+    host_id String
+    host    User   @relation("RoomHost", fields: [host_id], references: [id])
+
+    status RoomStatus @default(WAITING)
+
+    password  String?
+    max_users Int     @default(20)
+
+    random_questions       Boolean @default(false)
+    random_options         Boolean @default(false)
+    show_answer_after_each Boolean @default(false)
+
+    participants RoomParticipant[]
+    attempts     QuizAttempt[]
+
+    startedAt DateTime?
+    endedAt   DateTime?
+    createdAt DateTime  @default(now())
+
+    @@index([quiz_id])
+    @@index([host_id])
+    @@index([status])
+}
+
+model RoomParticipant {
+    id String @id @default(cuid())
+
+    room_id String
+    room    QuizRoom @relation(fields: [room_id], references: [id], onDelete: Cascade)
+
+    user_id String
+    user    User   @relation(fields: [user_id], references: [id])
+
+    status   ParticipantStatus @default(JOINED)
+    joinedAt DateTime          @default(now())
+
+    attempt QuizAttempt?
+
+    @@unique([room_id, user_id])
+    @@index([user_id])
+}
+
+model QuizAnswer {
+    id String @id @default(cuid())
+
+    answeredAt DateTime @default(now())
+
+    attempt_id String
+    attempt    QuizAttempt @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
+
+    question_id String
+    question    Question @relation(fields: [question_id], references: [id])
+
+    selected_options QuizAnswerOption[]
+
+    is_correct     Boolean @default(false)
+    points_awarded Float   @default(0)
+
+    @@unique([attempt_id, question_id])
+}
+
+model QuizAnswerOption {
+    id String @id @default(cuid())
+
+    answer_id String
+    answer    QuizAnswer @relation(fields: [answer_id], references: [id], onDelete: Cascade)
+
+    option_id String
+    option    QuestionOption @relation(fields: [option_id], references: [id])
+
+    @@unique([answer_id, option_id])
+}

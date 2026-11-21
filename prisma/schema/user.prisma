@@ -10,6 +10,11 @@ model User {
 
   academic_information AcademicInformation?
   college_information  CollegeInformation?
-  achievement_stats UserAchievementStats?
+  achievement_stats    UserAchievementStats?
   quiz_explorer        QuizExplorer?
+
+  created_quizzes     Quiz[]
+  quiz_attempts       QuizAttempt[]
+  hosted_rooms        QuizRoom[]        @relation("RoomHost")
+  room_participations RoomParticipant[]
 }
