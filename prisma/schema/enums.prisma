@@ -1,0 +1,30 @@
+enum UserStatus {
+  Excellent
+  Good
+  Average
+  Poor
+  Failing
+}
+
+enum ProfileAvatar {
+  happy
+  love
+  cool
+  shy
+  cat
+  dog
+  panda
+  bear
+  rabbit
+  fox
+  penguin
+  frog
+  dolphin
+  unicorn
+  butterfly
+  blossom
+  strawberry
+  sunflower
+  ghost
+  sparkle
+}

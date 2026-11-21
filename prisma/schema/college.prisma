@@ -1,0 +1,12 @@
+model CollegeInformation {
+  id      String @id @default(cuid())
+  user_id String @unique
+
+  college_name   String
+  principal_name String?
+  location       String
+  logo_url       String?
+  website        String?
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}

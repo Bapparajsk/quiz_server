@@ -1,0 +1,15 @@
+model QuizExplorer {
+  id      String @id @default(cuid())
+  user_id String @unique
+
+  level       Int     @default(1)
+  solved      Int     @default(0)
+  accuracy    Float   @default(0)
+  currentXP   Int     @default(0)
+  nextLevelXP Int     @default(100)
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

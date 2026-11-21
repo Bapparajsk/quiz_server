@@ -22,6 +22,5 @@ export const updateMe: RequestHandler = async (req, res) => {
         throw new AppError("User profile not found", 404);
     }
 
-    // TODO: Decide whether profile changes should also update Clerk.
     return res.json({ updated: true });
 };

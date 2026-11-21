@@ -1,0 +1,34 @@
+model UserAchievements {
+  id      String @id @default(cuid())
+  user_id String @unique
+
+  streak       Int     @default(0)
+  rank         String?
+  achievements Int     @default(0)
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Achievement {
+  id          String @id @default(cuid())
+  title       String
+  description String
+  icon        String
+
+  users UserAchievement[]
+}
+
+model UserAchievement {
+  id             String   @id @default(cuid())
+  user_id        String
+  achievement_id String
+  unlockedAt     DateTime @default(now())
+
+  achievement Achievement @relation(fields: [achievement_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, achievement_id])
+  @@index([user_id])
+}
