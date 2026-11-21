@@ -50,6 +50,7 @@ export async function getUserByClerkId(clerkUserId: string): Promise<CachedUser 
     return userForCache;
 }
 
+
 export async function invalidateUserCache(clerkUserId: string): Promise<void> {
     await redis.del(getUserCacheKey(clerkUserId));
 }
