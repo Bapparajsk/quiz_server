@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ProfileAvatar } from "../../../generated/prisma/enums.js";
+import { ProfileAvatar } from "../../../prisma/generated/prisma/enums";
 
 export const updateUserSchema = z.object({
   avatar: z.nativeEnum(ProfileAvatar).optional(),

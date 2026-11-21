@@ -3,8 +3,7 @@ import type { RequestHandler } from "express";
 import { prisma } from "@/lib/prisma.js";
 import { env } from "@/config/env.js";
 import { AppError } from "@/utils/appError.js";
-import { invalidateUserCache } from "@/services/user/user-cache.service.js";
-import { initQuizExplorer } from "@/services/user/user-quiz-explorer.service.js";
+import { invalidateUserCache, initQuizExplorer } from "@/services/user";
 
 export const handleClerkWebhook: RequestHandler = async (req, res) => {
     if (!env.CLERK_WEBHOOK_SIGNING_SECRET) {
