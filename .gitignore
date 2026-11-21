@@ -8,6 +8,7 @@ coverage/
 
 /generated/prisma
 /prisma/migrations
+/prisma/generated/prisma
 
 # ai agents
 .agents
