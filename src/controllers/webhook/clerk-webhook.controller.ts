@@ -22,23 +22,18 @@ export const handleClerkWebhook: RequestHandler = async (req, res) => {
         return;
     }
 
-    console.log(event)
 
     switch (event.type) {
         case "user.created":
         case "user.updated": {
             const user = event.data;
-            const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.id;
 
             await prisma.user.upsert({
                 where: { clerk_user_id: user.id },
                 create: {
                     clerk_user_id: user.id,
-                    name,
                 },
-                update: {
-                    name,
-                },
+                update: { },
             });
             await invalidateUserCache(user.id);
             break;

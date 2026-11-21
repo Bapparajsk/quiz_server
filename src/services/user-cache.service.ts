@@ -1,8 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
-import type { UserModel } from "../../generated/prisma/models/User.js";
-
-const USER_CACHE_TTL_SECONDS = 300;
+import { redisConfig } from "@/config/redis.js";
+import { UserModel } from "@/types/models"; 
 
 type CachedUser = Omit<UserModel, "createdAt" | "updatedAt"> & {
     createdAt: string;
@@ -36,7 +35,7 @@ export async function getUserByClerkId(clerkUserId: string): Promise<CachedUser 
     };
 
     await redis.set(cacheKey, JSON.stringify(userForCache), {
-        EX: USER_CACHE_TTL_SECONDS,
+        EX: redisConfig.USER_CACHE_TTL_SECONDS,
     });
 
     return userForCache;

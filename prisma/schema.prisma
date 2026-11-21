@@ -40,7 +40,7 @@ enum ProfileAvatar {
 
 model User {
   id               String        @id @default(cuid())
-  name             String
+  
   avatar           ProfileAvatar @default(bear)
   clerk_user_id    String        @unique
   status           UserStatus    @default(Average)
