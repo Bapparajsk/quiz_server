@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
 import { redisConfig } from "@/config/redis.js";
 import { UserModel } from "@/types/models"; 
+import { initQuizExplorer } from "@/services/user/user-quiz-explorer.service.js";
 
 type CachedUser = Omit<UserModel, "createdAt" | "updatedAt"> & {
     createdAt: string;
@@ -22,10 +23,18 @@ export async function getUserByClerkId(clerkUserId: string): Promise<CachedUser 
 
     const user = await prisma.user.findUnique({
         where: { clerk_user_id: clerkUserId },
+        include: { quiz_explorer: true },
     });
 
     if (!user) {
         return null;
+    }
+
+    if ("quiz_explorer" in user && user.quiz_explorer === null) {
+        await initQuizExplorer(user.id);
+        user.quiz_explorer = await prisma.quizExplorer.findUnique({
+            where: { user_id: user.id },
+        });
     }
 
     const userForCache: CachedUser = {

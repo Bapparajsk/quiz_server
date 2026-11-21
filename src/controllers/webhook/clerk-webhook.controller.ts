@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma.js";
 import { env } from "@/config/env.js";
 import { AppError } from "@/utils/appError.js";
 import { invalidateUserCache } from "@/services/user/user-cache.service.js";
+import { initQuizExplorer } from "@/services/user/user-quiz-explorer.service.js";
 
 export const handleClerkWebhook: RequestHandler = async (req, res) => {
     if (!env.CLERK_WEBHOOK_SIGNING_SECRET) {
@@ -28,13 +29,14 @@ export const handleClerkWebhook: RequestHandler = async (req, res) => {
         case "user.updated": {
             const user = event.data;
 
-            await prisma.user.upsert({
+            const userProfile = await prisma.user.upsert({
                 where: { clerk_user_id: user.id },
                 create: {
                     clerk_user_id: user.id,
                 },
                 update: { },
             });
+            await initQuizExplorer(userProfile.id);
             await invalidateUserCache(user.id);
             break;
         }
