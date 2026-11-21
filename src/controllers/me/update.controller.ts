@@ -2,7 +2,7 @@ import type { RequestHandler } from "express";
 import { prisma } from "@/lib/prisma";
 import { AppError } from "@/utils/appError";
 import type { UpdateUserInput } from "@/zod/user";
-import { invalidateUserCache } from "@/services/user-cache.service";
+import { invalidateUserCache } from "@/services/user/user-cache.service";
 
 export const updateMe: RequestHandler = async (req, res) => {
     const data: UpdateUserInput = req.body;
