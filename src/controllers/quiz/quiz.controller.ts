@@ -2,6 +2,7 @@ import type { RequestHandler } from "express";
 import { prisma } from "@/lib/prisma";
 import { AppError } from "@/utils/appError";
 import type { CreateQuizInput, UpdateQuizInput } from "@/zod/quiz";
+import type { QuizListQuery } from "@/zod/quiz";
 import { getUserByClerkId } from "@/services/user/user-cache.service";
 import {
   archiveQuizForOwner,
@@ -10,6 +11,17 @@ import {
   encodeCursor,
   publishQuizForOwner,
 } from "@/services/quiz/quiz.service";
+import {
+  getMineQuizDetail,
+  getMineQuizList,
+  getPublicQuizDetail,
+  getPublicQuizList,
+  invalidateQuizCache,
+  setMineQuizDetail,
+  setMineQuizList,
+  setPublicQuizDetail,
+  setPublicQuizList,
+} from "@/services/quiz/quiz-cache.service";
 
 async function getInternalUserId(clerkUserId: string) {
   const user = await getUserByClerkId(clerkUserId);
@@ -68,18 +80,21 @@ export const createQuiz: RequestHandler = async (req, res) => {
     },
   });
 
+  await invalidateQuizCache(quiz.id, internalUserId);
+
   res.status(201).json(quiz);
 };
 
 export const getQuizzes: RequestHandler = async (req, res) => {
-  const limitValue = typeof req.query.limit === "number"
-    ? req.query.limit
-    : typeof req.query.limit === "string"
-      ? Number(req.query.limit)
-      : 20;
-  const cursor = decodeCursor(
-    typeof req.query.cursor === "string" ? req.query.cursor : undefined,
-  );
+  const query = res.locals.validatedQuery as { limit: number; cursor?: string };
+  const limitValue = query.limit;
+  const cursor = decodeCursor(query.cursor);
+
+  const cached = await getPublicQuizList(limitValue, query.cursor);
+  if (cached !== null) {
+    res.json(cached);
+    return;
+  }
 
   const quizzes = await prisma.quiz.findMany({
     where: {
@@ -121,29 +136,31 @@ export const getQuizzes: RequestHandler = async (req, res) => {
     ? encodeCursor(lastQuiz.createdAt, lastQuiz.id)
     : null;
 
-  res.json({
+  const response = {
     data: page,
     pagination: {
       limit: limitValue,
       hasNext,
       nextCursor,
     },
-  });
+  };
+
+  await setPublicQuizList(limitValue, query.cursor, response);
+  res.json(response);
 };
 
 export const getMineQuizzes: RequestHandler = async (req, res) => {
-  const limitValue = typeof req.query.limit === "number"
-    ? req.query.limit
-    : typeof req.query.limit === "string"
-      ? Number(req.query.limit)
-      : 20;
-  const cursor = decodeCursor(
-    typeof req.query.cursor === "string" ? req.query.cursor : undefined,
-  );
-  const status = typeof req.query.status === "string"
-    ? req.query.status as "DRAFT" | "PUBLISHED" | "ARCHIVED"
-    : undefined;
+  const query = res.locals.validatedQuery as QuizListQuery;
+  const limitValue = query.limit;
+  const cursor = decodeCursor(query.cursor);
+  const status = query.status;
   const internalUserId = await getInternalUserId(req.userId);
+
+  const cached = await getMineQuizList(internalUserId, status, limitValue, query.cursor);
+  if (cached !== null) {
+    res.json(cached);
+    return;
+  }
 
   const quizzes = await prisma.quiz.findMany({
     where: {
@@ -173,7 +190,7 @@ export const getMineQuizzes: RequestHandler = async (req, res) => {
   const page = hasNext ? quizzes.slice(0, limitValue) : quizzes;
   const lastQuiz = page.at(-1);
 
-  res.json({
+  const response = {
     data: page,
     pagination: {
       limit: limitValue,
@@ -182,11 +199,20 @@ export const getMineQuizzes: RequestHandler = async (req, res) => {
         ? encodeCursor(lastQuiz.createdAt, lastQuiz.id)
         : null,
     },
-  });
+  };
+
+  await setMineQuizList(internalUserId, status, limitValue, query.cursor, response);
+  res.json(response);
 };
 
 export const getQuizById: RequestHandler = async (req, res) => {
   const id = getParam(req.params.id);
+  const cached = await getPublicQuizDetail(id);
+  if (cached !== null) {
+    res.json(cached);
+    return;
+  }
+
   const quiz = await prisma.quiz.findFirst({
     where: { id, status: "PUBLISHED" },
     select: {
@@ -218,12 +244,19 @@ export const getQuizById: RequestHandler = async (req, res) => {
     throw new AppError("Quiz not found", 404);
   }
 
+  await setPublicQuizDetail(id, quiz);
   res.json(quiz);
 };
 
 export const getMineQuizById: RequestHandler = async (req, res) => {
   const id = getParam(req.params.id);
   const internalUserId = await getInternalUserId(req.userId);
+  const cached = await getMineQuizDetail(internalUserId, id);
+  if (cached !== null) {
+    res.json(cached);
+    return;
+  }
+
   const quiz = await prisma.quiz.findFirst({
     where: { id, created_by: internalUserId },
     include: {
@@ -238,6 +271,7 @@ export const getMineQuizById: RequestHandler = async (req, res) => {
     throw new AppError("Quiz not found", 404);
   }
 
+  await setMineQuizDetail(internalUserId, id, quiz);
   res.json(quiz);
 };
 
@@ -268,6 +302,7 @@ export const updateQuiz: RequestHandler = async (req, res) => {
     throw new AppError("Only draft quizzes can be edited", 409);
   }
 
+  await invalidateQuizCache(id, internalUserId);
   res.json(await prisma.quiz.findUniqueOrThrow({ where: { id } }));
 };
 
@@ -275,17 +310,22 @@ export const deleteDraftQuiz: RequestHandler = async (req, res) => {
   const id = getParam(req.params.id);
   const internalUserId = await getInternalUserId(req.userId);
   await deleteDraftQuizForOwner(id, internalUserId);
+  await invalidateQuizCache(id, internalUserId);
   res.status(204).send();
 };
 
 export const publishQuiz: RequestHandler = async (req, res) => {
   const id = getParam(req.params.id);
   const internalUserId = await getInternalUserId(req.userId);
-  res.json(await publishQuizForOwner(id, internalUserId));
+  const quiz = await publishQuizForOwner(id, internalUserId);
+  await invalidateQuizCache(id, internalUserId);
+  res.json(quiz);
 };
 
 export const archiveQuiz: RequestHandler = async (req, res) => {
   const id = getParam(req.params.id);
   const internalUserId = await getInternalUserId(req.userId);
-  res.json(await archiveQuizForOwner(id, internalUserId));
+  const quiz = await archiveQuizForOwner(id, internalUserId);
+  await invalidateQuizCache(id, internalUserId);
+  res.json(quiz);
 };

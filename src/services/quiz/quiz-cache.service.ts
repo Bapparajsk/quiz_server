@@ -1,0 +1,103 @@
+import { redis } from "@/lib/redis";
+import { redisConfig } from "@/config/redis";
+
+type CacheValue = unknown;
+
+async function getOrNull(key: string): Promise<CacheValue | null> {
+  if (!redis.isReady) return null;
+
+  try {
+    const value = await redis.get(key);
+    return value === null ? null : JSON.parse(value) as CacheValue;
+  } catch (error) {
+    console.error("Quiz cache read failed:", error);
+    return null;
+  }
+}
+
+async function set(key: string, value: CacheValue): Promise<void> {
+  if (!redis.isReady) return;
+
+  try {
+    await redis.set(key, JSON.stringify(value), {
+      EX: redisConfig.QUIZ_CACHE_TTL_SECONDS,
+    });
+  } catch (error) {
+    console.error("Quiz cache write failed:", error);
+  }
+}
+
+async function getListVersion(namespace: "public" | "mine"): Promise<number> {
+  if (!redis.isReady) return 1;
+
+  try {
+    const version = await redis.get(`quiz:${namespace}:list:version`);
+    return version ? Number(version) : 1;
+  } catch {
+    return 1;
+  }
+}
+
+export async function getPublicQuizList(limit: number, cursor?: string): Promise<unknown | null> {
+  const version = await getListVersion("public");
+  return getOrNull(`quiz:public:list:v${version}:${limit}:${cursor ?? "first"}`);
+}
+
+export async function setPublicQuizList(limit: number, cursor: string | undefined, value: unknown): Promise<void> {
+  const version = await getListVersion("public");
+  await set(`quiz:public:list:v${version}:${limit}:${cursor ?? "first"}`, value);
+}
+
+export async function getMineQuizList(
+  ownerId: string,
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED" | undefined,
+  limit: number,
+  cursor?: string,
+): Promise<unknown | null> {
+  const version = await getListVersion("mine");
+  const statusKey = status ?? "all";
+  return getOrNull(`quiz:mine:list:v${version}:${ownerId}:${statusKey}:${limit}:${cursor ?? "first"}`);
+}
+
+export async function setMineQuizList(
+  ownerId: string,
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED" | undefined,
+  limit: number,
+  cursor: string | undefined,
+  value: unknown,
+): Promise<void> {
+  const version = await getListVersion("mine");
+  const statusKey = status ?? "all";
+  await set(`quiz:mine:list:v${version}:${ownerId}:${statusKey}:${limit}:${cursor ?? "first"}`, value);
+}
+
+export async function getPublicQuizDetail(id: string): Promise<unknown | null> {
+  return getOrNull(`quiz:public:detail:${id}`);
+}
+
+export async function setPublicQuizDetail(id: string, value: unknown): Promise<void> {
+  await set(`quiz:public:detail:${id}`, value);
+}
+
+export async function getMineQuizDetail(ownerId: string, id: string): Promise<unknown | null> {
+  return getOrNull(`quiz:mine:detail:${ownerId}:${id}`);
+}
+
+export async function setMineQuizDetail(ownerId: string, id: string, value: unknown): Promise<void> {
+  await set(`quiz:mine:detail:${ownerId}:${id}`, value);
+}
+
+export async function invalidateQuizCache(id: string, ownerId?: string): Promise<void> {
+  if (!redis.isReady) return;
+
+  try {
+    await redis.del([
+      `quiz:public:detail:${id}`,
+      ...(ownerId ? [`quiz:mine:detail:${ownerId}:${id}`] : []),
+    ]);
+    await redis.incr("quiz:public:list:version");
+    await redis.incr("quiz:mine:list:version");
+  } catch (error) {
+    console.error("Quiz cache invalidation failed:", error);
+  }
+}
