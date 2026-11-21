@@ -11,7 +11,7 @@
     "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/websocket.test.ts tests/error-handler.test.ts tests/route-versioning.test.ts tests/request-logger.test.ts tests/compression.test.ts tests/clerk-webhook.test.ts",
+    "test": "tsx --test tests/websocket.test.ts tests/error-handler.test.ts tests/route-versioning.test.ts tests/request-logger.test.ts tests/compression.test.ts tests/clerk-webhook.test.ts tests/quiz-management.test.ts",
     
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",

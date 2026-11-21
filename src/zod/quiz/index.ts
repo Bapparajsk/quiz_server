@@ -8,7 +8,7 @@ import {
 const createQuestionOptionSchema = z.object({
   text: z.string().trim().min(1).max(500),
   is_correct: z.boolean().optional().default(false),
-});
+}).strict();
 
 const createQuestionSchema = z.object({
   question: z.string().trim().min(1).max(2000),
@@ -17,7 +17,7 @@ const createQuestionSchema = z.object({
   points: z.coerce.number().int().positive().max(100).optional().default(1),
   order: z.coerce.number().int().positive().max(10000).optional(),
   options: z.array(createQuestionOptionSchema).min(2).max(20),
-}).superRefine((question, context) => {
+}).strict().superRefine((question, context) => {
   const correctCount = question.options.filter((option) => option.is_correct).length;
 
   if (correctCount === 0) {
@@ -55,6 +55,18 @@ export const createQuizSchema = z.object({
   icon: z.string().trim().max(100).optional(),
   duration: z.coerce.number().int().positive().max(1440),
   questions: z.array(createQuestionSchema).max(100).optional().default([]),
+}).strict().superRefine((quiz, context) => {
+  const orders = quiz.questions
+    .map((question, index) => question.order ?? index + 1)
+    .filter((order): order is number => typeof order === "number");
+
+  if (new Set(orders).size !== orders.length) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Question ordering must be unique",
+      path: ["questions"],
+    });
+  }
 });
 
 export const updateQuizSchema = z.object({
@@ -64,7 +76,7 @@ export const updateQuizSchema = z.object({
   difficulty: z.nativeEnum(Difficulty).optional(),
   icon: z.string().trim().max(100).nullable().optional(),
   duration: z.coerce.number().int().positive().max(1440).optional(),
-}).refine((data) => Object.keys(data).length > 0, {
+}).strict().refine((data) => Object.keys(data).length > 0, {
   message: "Provide at least one quiz field to update",
 });
 
@@ -74,3 +86,16 @@ export const quizStatusSchema = z.object({
 
 export type CreateQuizInput = z.infer<typeof createQuizSchema>;
 export type UpdateQuizInput = z.infer<typeof updateQuizSchema>;
+
+export const quizListQuerySchema = z.object({
+  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+  cursor: z.string().base64url().optional(),
+}).strict();
+
+export type QuizListQuery = z.infer<typeof quizListQuerySchema>;
+
+export const publicQuizListQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+  cursor: z.string().base64url().optional(),
+}).strict();
