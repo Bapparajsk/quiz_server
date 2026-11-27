@@ -2,9 +2,9 @@ model AcademicInformation {
   id      String @id @default(cuid())
   user_id String @unique
 
-  degree           String
-  department       String
-  current_semester Int
+  degree           String?
+  department       String?
+  current_semester Int?
   engineering_roll String?
 
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)

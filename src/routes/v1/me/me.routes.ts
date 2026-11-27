@@ -7,4 +7,4 @@ import { updateUserSchema } from "@/zod/user";
 export const meRouter = Router();
 
 meRouter.get("/", asyncHandler(getMe));
-meRouter.patch("/update", validateBody(updateUserSchema) ,asyncHandler(updateMe));
+meRouter.patch("/update", validateBody(updateUserSchema), asyncHandler(updateMe));

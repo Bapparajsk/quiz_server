@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
 import { redisConfig } from "@/config/redis.js";
-import { UserModel } from "@/types/models"; 
+import { UserModel } from "@/types/models";
 import { initQuizExplorer } from "@/services/user/user-quiz-explorer.service.js";
 
 type CachedUser = Omit<UserModel, "createdAt" | "updatedAt"> & {
@@ -9,8 +9,15 @@ type CachedUser = Omit<UserModel, "createdAt" | "updatedAt"> & {
     updatedAt: string;
 };
 
-function getUserCacheKey(clerkUserId: string): string {
+
+export function getUserCacheKey(clerkUserId: string): string {
     return `user:v1:${clerkUserId}`;
+}
+
+export const setUserInCache = async (cacheKey: string, userForCache: string) => {
+    return redis.set(cacheKey, userForCache, {
+        EX: redisConfig.USER_CACHE_TTL_SECONDS,
+    });
 }
 
 export async function getUserByClerkId(clerkUserId: string): Promise<CachedUser | null> {
@@ -23,7 +30,12 @@ export async function getUserByClerkId(clerkUserId: string): Promise<CachedUser 
 
     const user = await prisma.user.findUnique({
         where: { clerk_user_id: clerkUserId },
-        include: { quiz_explorer: true },
+        include: {
+            quiz_explorer: true,
+            academic_information: true,
+            college_information: true,
+            achievement_stats: true,
+        },
     });
 
     if (!user) {
@@ -43,9 +55,7 @@ export async function getUserByClerkId(clerkUserId: string): Promise<CachedUser 
         updatedAt: user.updatedAt.toISOString(),
     };
 
-    await redis.set(cacheKey, JSON.stringify(userForCache), {
-        EX: redisConfig.USER_CACHE_TTL_SECONDS,
-    });
+    await setUserInCache(cacheKey, JSON.stringify(userForCache));
 
     return userForCache;
 }

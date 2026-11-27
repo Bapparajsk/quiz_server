@@ -176,13 +176,21 @@ export const getMineQuizzes: RequestHandler = async (req, res) => {
         ],
       } : {}),
     },
-    include: {
+    select: {
       _count: { select: { questions: true } },
+      id: true,
+      title: true,
+      chapter: true,
+      attempts: true,
+      difficulty: true,
+      status: true,
+      createdAt: true
     },
     orderBy: [
       { createdAt: "desc" },
       { id: "desc" },
     ],
+
     take: limitValue + 1,
   });
 
