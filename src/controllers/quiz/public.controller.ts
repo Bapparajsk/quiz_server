@@ -1,15 +1,10 @@
 import type { RequestHandler } from "express";
 import { prisma } from "@/lib/prisma";
-import { AppError } from "@/utils/appError";
-import { getParam } from "@/controllers/quiz/quiz-controller.utils";
 import { decodeCursor, encodeCursor } from "@/services/quiz/quiz.service";
 import {
-  getPublicQuizDetail,
   getPublicQuizList,
-  setPublicQuizDetail,
   setPublicQuizList,
 } from "@/services/quiz/quiz-cache.service";
-import { redisConfig } from "@/config/redis";
 
 export const getQuizzes: RequestHandler = async (req, res) => {
   const query = res.locals.validatedQuery as { limit: number; cursor?: string };
@@ -73,50 +68,4 @@ export const getQuizzes: RequestHandler = async (req, res) => {
 
   await setPublicQuizList(limitValue, query.cursor, response);
   res.json(response);
-};
-
-export const getQuizById: RequestHandler = async (req, res) => {
-  const id = getParam(req.params.id);
-  const cached = await getPublicQuizDetail(id);
-  if (cached !== null) {
-    res.json(cached);
-    return;
-  }
-
-  const quiz = await prisma.quiz.findFirst({
-    where: { id, status: "PUBLISHED" },
-    select: {
-      id: true,
-      title: true,
-      chapter: true,
-      description: true,
-      difficulty: true,
-      icon: true,
-      duration: true,
-      status: true,
-      randomize: true,
-      show_correct_answers: true,
-      questions: {
-        select: {
-          id: true,
-          question: true,
-          type: true,
-          points: true,
-          randomize: true,
-          order: true,
-          options: {
-            select: { id: true, text: true, order: true },
-          },
-        },
-        orderBy: { order: "asc" },
-      },
-    },
-  });
-
-  if (!quiz) {
-    throw new AppError("Quiz not found", 404);
-  }
-
-  await setPublicQuizDetail(id, quiz, (quiz.duration * 60) + redisConfig.QUIZ_EXTRA_TTL_SECONDS);
-  res.json(quiz);
 };

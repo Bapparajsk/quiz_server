@@ -12,7 +12,6 @@ import {
   archiveQuiz,
   createQuiz,
   deleteDraftQuiz,
-  getQuizById,
   getQuizzes,
   getMineQuizById,
   getMineQuizzes,
@@ -46,5 +45,4 @@ quizzesRouter.post(
 );
 quizzesRouter.post("/attempts/:attemptId/finish", asyncHandler(finishQuizAttempt));
 quizzesRouter.get("/", validateQuery(publicQuizListQuerySchema), asyncHandler(getQuizzes));
-quizzesRouter.get("/:id", asyncHandler(getQuizById));
 
