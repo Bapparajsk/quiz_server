@@ -1,42 +1,337 @@
 import { redis } from "@/lib/redis";
 
-function getAnswerKey(attemptId: string): string {
-  return `quiz:attempt:${attemptId}:answer-key`;
+export type AttemptQuestion = {
+  id: string;
+  points: number;
+  correctOptionOrders: number[];
+  options: Array<{ id: string; order: number }>;
+};
+
+export type AttemptAnswer = {
+  questionId: string;
+  selectedOptionIds: string[];
+  isCorrect: boolean;
+  pointsAwarded: number;
+};
+
+export type AttemptResult = {
+  score: number;
+  correct: number;
+  incorrect: number;
+  accuracy: number;
+  answered: number;
+};
+
+export type AttemptSession = {
+  quizId: string;
+  clerkUserId: string;
+  internalUserId: string;
+  startedAt: string;
+  expiresAt: string;
+  showCorrectAnswers: boolean;
+  totalQuestions: number;
+  status: "ACTIVE" | "EXPIRED" | "FINISHING" | "COMPLETED";
+  result?: AttemptResult;
+};
+
+function sessionKey(attemptId: string): string {
+  return `quiz:attempt:${attemptId}:session`;
 }
 
-export async function storeAttemptAnswerKey(
+function questionsKey(attemptId: string): string {
+  return `quiz:attempt:${attemptId}:questions`;
+}
+
+function answersKey(attemptId: string): string {
+  return `quiz:attempt:${attemptId}:answers`;
+}
+
+export async function storeAttemptSession(
   attemptId: string,
-  questions: Array<{ id: string; correctOptionOrders: number[] }>,
+  session: Omit<AttemptSession, "status" | "result">,
+  questions: AttemptQuestion[],
   ttlSeconds: number,
 ): Promise<void> {
-  const answerKey = Object.fromEntries(
-    questions.map((question) => [question.id, JSON.stringify(question.correctOptionOrders)]),
+  const serializedQuestions = Object.fromEntries(
+    questions.map((question) => [question.id, JSON.stringify(question)]),
   );
+  const sessionValues = {
+    quizId: session.quizId,
+    clerkUserId: session.clerkUserId,
+    internalUserId: session.internalUserId,
+    startedAt: session.startedAt,
+    expiresAt: session.expiresAt,
+    expiresAtEpochMs: String(new Date(session.expiresAt).getTime()),
+    showCorrectAnswers: String(session.showCorrectAnswers),
+    totalQuestions: String(session.totalQuestions),
+    status: "ACTIVE",
+  };
 
   await redis.multi()
-    .hSet(getAnswerKey(attemptId), answerKey)
-    .expire(getAnswerKey(attemptId), ttlSeconds)
+    .hSet(sessionKey(attemptId), sessionValues)
+    .hSet(questionsKey(attemptId), serializedQuestions)
+    .expire(sessionKey(attemptId), ttlSeconds)
+    .expire(questionsKey(attemptId), ttlSeconds)
+    .expire(answersKey(attemptId), ttlSeconds)
     .exec();
 }
 
-export async function getAttemptCorrectOptionOrders(
+export async function getAttemptSession(attemptId: string): Promise<AttemptSession | null> {
+  const values = await redis.hGetAll(sessionKey(attemptId));
+  if (Object.keys(values).length === 0) {
+    return null;
+  }
+
+  const status = values.status;
+  const totalQuestions = Number(values.totalQuestions);
+  if (
+    typeof values.quizId !== "string"
+    || typeof values.clerkUserId !== "string"
+    || typeof values.internalUserId !== "string"
+    || typeof values.startedAt !== "string"
+    || typeof values.expiresAt !== "string"
+    || (values.showCorrectAnswers !== "true" && values.showCorrectAnswers !== "false")
+    || !Number.isInteger(totalQuestions)
+    || totalQuestions < 1
+    || (
+      status !== "ACTIVE"
+      && status !== "EXPIRED"
+      && status !== "FINISHING"
+      && status !== "COMPLETED"
+    )
+  ) {
+    throw new Error(`Invalid quiz attempt session stored for ${attemptId}`);
+  }
+
+  const result = values.result === undefined
+    ? undefined
+    : parseAttemptResult(values.result, attemptId);
+
+  return {
+    quizId: values.quizId,
+    clerkUserId: values.clerkUserId,
+    internalUserId: values.internalUserId,
+    startedAt: values.startedAt,
+    expiresAt: values.expiresAt,
+    showCorrectAnswers: values.showCorrectAnswers === "true",
+    totalQuestions,
+    status,
+    ...(result ? { result } : {}),
+  };
+}
+
+export async function getAttemptQuestion(
   attemptId: string,
   questionId: string,
-): Promise<number[] | null> {
-  const serialized = await redis.hGet(getAnswerKey(attemptId), questionId);
+): Promise<AttemptQuestion | null> {
+  const serialized = await redis.hGet(questionsKey(attemptId), questionId);
   if (serialized === null || serialized === undefined) {
     return null;
   }
 
-  const correctOptionOrders: unknown = JSON.parse(serialized);
-  if (
-    !Array.isArray(correctOptionOrders)
-    || !correctOptionOrders.every((order: unknown): order is number => Number.isInteger(order))
-  ) {
-    throw new Error(`Invalid answer key stored for attempt ${attemptId}`);
+  const question: unknown = JSON.parse(serialized);
+  if (!isAttemptQuestion(question)) {
+    throw new Error(`Invalid question data stored for attempt ${attemptId}`);
+  }
+  return question;
+}
+
+export async function recordAttemptAnswer(
+  attemptId: string,
+  answer: AttemptAnswer,
+  ttlSeconds: number,
+): Promise<"recorded" | "duplicate" | "inactive" | "expired"> {
+  const result = await redis.eval(
+    `
+      if redis.call("HGET", KEYS[1], "status") ~= "ACTIVE" then
+        return -1
+      end
+      local expiresAt = tonumber(redis.call("HGET", KEYS[1], "expiresAtEpochMs"))
+      if expiresAt and tonumber(ARGV[4]) >= expiresAt then
+        redis.call("HSET", KEYS[1], "status", "EXPIRED")
+        return -2
+      end
+      local inserted = redis.call("HSETNX", KEYS[2], ARGV[1], ARGV[2])
+      if inserted == 1 then
+        redis.call("EXPIRE", KEYS[2], ARGV[3])
+      end
+      return inserted
+    `,
+    {
+      keys: [sessionKey(attemptId), answersKey(attemptId)],
+      arguments: [
+        answer.questionId,
+        JSON.stringify(answer),
+        String(ttlSeconds),
+        String(Date.now()),
+      ],
+    },
+  );
+
+  if (result === 1) return "recorded";
+  if (result === 0) return "duplicate";
+  if (result === -2) return "expired";
+  return "inactive";
+}
+
+export async function getAttemptAnswers(attemptId: string): Promise<AttemptAnswer[]> {
+  const entries = await redis.hGetAll(answersKey(attemptId));
+  return Object.entries(entries).map(([questionId, serialized]) => {
+    const answer: unknown = JSON.parse(serialized);
+    if (!isAttemptAnswer(answer) || answer.questionId !== questionId) {
+      throw new Error(`Invalid answer data stored for attempt ${attemptId}`);
+    }
+    return answer;
+  });
+}
+
+export async function countAttemptAnswers(attemptId: string): Promise<number> {
+  return redis.hLen(answersKey(attemptId));
+}
+
+export async function markAttemptExpired(attemptId: string): Promise<void> {
+  await redis.eval(
+    `
+      if redis.call("HGET", KEYS[1], "status") == "ACTIVE" then
+        redis.call("HSET", KEYS[1], "status", "EXPIRED")
+      end
+      return 1
+    `,
+    { keys: [sessionKey(attemptId)], arguments: [] },
+  );
+}
+
+export async function beginAttemptFinish(
+  attemptId: string,
+): Promise<"started" | "busy" | "completed" | "inactive"> {
+  const result = await redis.eval(
+    `
+      local status = redis.call("HGET", KEYS[1], "status")
+      if status == "COMPLETED" then return 2 end
+      if status == "FINISHING" then
+        local startedAt = tonumber(redis.call("HGET", KEYS[1], "finishStartedAt"))
+        if startedAt and tonumber(ARGV[1]) - startedAt < 60000 then
+          return 0
+        end
+        status = redis.call("HGET", KEYS[1], "finishPreviousStatus")
+      end
+      if status ~= "ACTIVE" and status ~= "EXPIRED" then return -1 end
+      redis.call(
+        "HSET",
+        KEYS[1],
+        "status", "FINISHING",
+        "finishStartedAt", ARGV[1],
+        "finishPreviousStatus", status
+      )
+      return 1
+    `,
+    { keys: [sessionKey(attemptId)], arguments: [String(Date.now())] },
+  );
+
+  if (result === 1) return "started";
+  if (result === 0) return "busy";
+  if (result === 2) return "completed";
+  return "inactive";
+}
+
+export async function restoreAttemptFinish(
+  attemptId: string,
+  status: "ACTIVE" | "EXPIRED",
+): Promise<void> {
+  await redis.eval(
+    `
+      if redis.call("HGET", KEYS[1], "status") == "FINISHING" then
+        redis.call("HSET", KEYS[1], "status", ARGV[1])
+        redis.call("HDEL", KEYS[1], "finishStartedAt")
+        redis.call("HDEL", KEYS[1], "finishPreviousStatus")
+      end
+      return 1
+    `,
+    { keys: [sessionKey(attemptId)], arguments: [status] },
+  );
+}
+
+export async function markAttemptCompleted(
+  attemptId: string,
+  result: AttemptResult,
+): Promise<void> {
+  await redis.multi()
+    .hSet(sessionKey(attemptId), {
+      status: "COMPLETED",
+      result: JSON.stringify(result),
+    })
+    .hDel(sessionKey(attemptId), ["finishStartedAt", "finishPreviousStatus"])
+    .del([questionsKey(attemptId), answersKey(attemptId)])
+    .exec();
+}
+
+export function summarizeAttemptAnswers(answers: AttemptAnswer[]): AttemptResult {
+  const correct = answers.filter((answer) => answer.isCorrect).length;
+  const incorrect = answers.length - correct;
+  const score = answers.reduce((total, answer) => total + answer.pointsAwarded, 0);
+
+  return {
+    score,
+    correct,
+    incorrect,
+    accuracy: answers.length === 0 ? 0 : (correct / answers.length) * 100,
+    answered: answers.length,
+  };
+}
+
+function parseAttemptResult(serialized: string, attemptId: string): AttemptResult {
+  const result: unknown = JSON.parse(serialized);
+  if (!isAttemptResult(result)) {
+    throw new Error(`Invalid result stored for attempt ${attemptId}`);
+  }
+  return result;
+}
+
+function isAttemptResult(value: unknown): value is AttemptResult {
+  if (typeof value !== "object" || value === null) {
+    return false;
   }
 
-  return correctOptionOrders;
+  return "score" in value && typeof value.score === "number"
+    && "correct" in value && Number.isInteger(value.correct)
+    && "incorrect" in value && Number.isInteger(value.incorrect)
+    && "accuracy" in value && typeof value.accuracy === "number"
+    && "answered" in value && Number.isInteger(value.answered);
+}
+
+function isAttemptQuestion(value: unknown): value is AttemptQuestion {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  return "id" in value && typeof value.id === "string"
+    && "points" in value && typeof value.points === "number"
+    && "correctOptionOrders" in value
+    && Array.isArray(value.correctOptionOrders)
+    && value.correctOptionOrders.every((order: unknown) => Number.isInteger(order))
+    && "options" in value
+    && Array.isArray(value.options)
+    && value.options.every((option: unknown) =>
+      typeof option === "object"
+      && option !== null
+      && "id" in option
+      && typeof option.id === "string"
+      && "order" in option
+      && typeof option.order === "number",
+    );
+}
+
+function isAttemptAnswer(value: unknown): value is AttemptAnswer {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  return "questionId" in value && typeof value.questionId === "string"
+    && "selectedOptionIds" in value
+    && Array.isArray(value.selectedOptionIds)
+    && value.selectedOptionIds.every((id: unknown) => typeof id === "string")
+    && "isCorrect" in value && typeof value.isCorrect === "boolean"
+    && "pointsAwarded" in value && typeof value.pointsAwarded === "number";
 }
 
 export function optionOrdersMatch(

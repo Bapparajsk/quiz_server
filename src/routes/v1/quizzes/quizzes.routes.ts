@@ -17,6 +17,7 @@ import {
   getMineQuizById,
   getMineQuizzes,
   publishQuiz,
+  finishQuizAttempt,
   startQuizAttempt,
   submitQuizAnswer,
   updateQuiz,
@@ -43,6 +44,7 @@ quizzesRouter.post(
   validateBody(submitQuizAnswerSchema),
   asyncHandler(submitQuizAnswer),
 );
+quizzesRouter.post("/attempts/:attemptId/finish", asyncHandler(finishQuizAttempt));
 quizzesRouter.get("/", validateQuery(publicQuizListQuerySchema), asyncHandler(getQuizzes));
 quizzesRouter.get("/:id", asyncHandler(getQuizById));
 

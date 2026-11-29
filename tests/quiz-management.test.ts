@@ -12,12 +12,45 @@ import {
   validateQuizForPublishing,
 } from "@/services/quiz";
 import { AppError } from "@/utils/appError";
-import { optionOrdersMatch } from "@/services/quiz/quiz-attempt.service";
+import {
+  optionOrdersMatch,
+  summarizeAttemptAnswers,
+} from "@/services/quiz/quiz-attempt.service";
 
 test("answer selection matches correct option orders independent of selection order", () => {
   assert.equal(optionOrdersMatch([3, 1], [1, 3]), true);
   assert.equal(optionOrdersMatch([1], [1, 3]), false);
   assert.equal(optionOrdersMatch([1, 2], [1, 3]), false);
+});
+
+test("attempt summary totals answers when finishing a quiz", () => {
+  assert.deepEqual(summarizeAttemptAnswers([
+    {
+      questionId: "question-1",
+      selectedOptionIds: ["option-1"],
+      isCorrect: true,
+      pointsAwarded: 2,
+    },
+    {
+      questionId: "question-2",
+      selectedOptionIds: ["option-3"],
+      isCorrect: false,
+      pointsAwarded: 0,
+    },
+  ]), {
+    score: 2,
+    correct: 1,
+    incorrect: 1,
+    accuracy: 50,
+    answered: 2,
+  });
+  assert.deepEqual(summarizeAttemptAnswers([]), {
+    score: 0,
+    correct: 0,
+    incorrect: 0,
+    accuracy: 0,
+    answered: 0,
+  });
 });
 
 test("answer submissions require unique selected option IDs", () => {
