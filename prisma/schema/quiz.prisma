@@ -6,8 +6,10 @@ model Quiz {
     difficulty  Difficulty @default(MEDIUM)
     icon        String?
 
-    duration Int // Minutes
-    status   QuizStatus @default(DRAFT)
+    duration             Int // Minutes
+    status               QuizStatus @default(DRAFT)
+    randomize            Boolean    @default(false)
+    show_correct_answers Boolean    @default(true)
 
     created_by String
     creator    User   @relation(fields: [created_by], references: [id])

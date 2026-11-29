@@ -16,6 +16,7 @@ const createQuestionSchema = z.object({
   explanation: z.string().trim().max(2000).nullable().optional(),
   points: z.coerce.number().int().positive().max(100).optional().default(1),
   order: z.coerce.number().int().positive().max(10000).optional(),
+  randomize: z.boolean().default(true),
   options: z.array(createQuestionOptionSchema).min(2).max(20),
 }).strict().superRefine((question, context) => {
   const correctCount = question.options.filter((option) => option.is_correct).length;
@@ -54,6 +55,8 @@ export const createQuizSchema = z.object({
   difficulty: z.nativeEnum(Difficulty).optional(),
   icon: z.string().trim().max(100).optional(),
   duration: z.coerce.number().int().positive().max(1440),
+  randomize: z.boolean().default(false),
+  show_correct_answers: z.boolean().default(true),
   questions: z.array(createQuestionSchema).max(100).optional().default([]),
 }).strict().superRefine((quiz, context) => {
   const orders = quiz.questions

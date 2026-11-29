@@ -232,6 +232,8 @@ export const getQuizById: RequestHandler = async (req, res) => {
       icon: true,
       duration: true,
       status: true,
+      randomize: true,
+      show_correct_answers: true,
       questions: {
         select: {
           id: true,

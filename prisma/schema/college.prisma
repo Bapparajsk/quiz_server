@@ -4,7 +4,7 @@ model CollegeInformation {
 
   college_name   String
   principal_name String?
-  location       String
+  location       String?
   logo_url       String?
   website        String?
 

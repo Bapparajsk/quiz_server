@@ -21,12 +21,20 @@ import {
 
 export const quizzesRouter = Router();
 
+// admin
 quizzesRouter.post("/", validateBody(createQuizSchema), asyncHandler(createQuiz));
-quizzesRouter.get("/", validateQuery(publicQuizListQuerySchema), asyncHandler(getQuizzes));
-quizzesRouter.get("/mine", validateQuery(quizListQuerySchema), asyncHandler(getMineQuizzes));
-quizzesRouter.get("/mine/:id", asyncHandler(getMineQuizById));
-quizzesRouter.get("/:id", asyncHandler(getQuizById));
 quizzesRouter.patch("/:id", validateBody(updateQuizSchema), asyncHandler(updateQuiz));
-quizzesRouter.delete("/:id", asyncHandler(deleteDraftQuiz));
+
 quizzesRouter.post("/:id/publish", asyncHandler(publishQuiz));
 quizzesRouter.post("/:id/archive", asyncHandler(archiveQuiz));
+
+quizzesRouter.get("/mine", validateQuery(quizListQuerySchema), asyncHandler(getMineQuizzes));
+quizzesRouter.get("/mine/:id", asyncHandler(getMineQuizById));
+
+quizzesRouter.delete("/:id", asyncHandler(deleteDraftQuiz));
+
+// public
+
+quizzesRouter.get("/", validateQuery(publicQuizListQuerySchema), asyncHandler(getQuizzes));
+quizzesRouter.get("/:id", asyncHandler(getQuizById));
+
