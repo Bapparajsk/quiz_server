@@ -34,7 +34,6 @@ quizzesRouter.get("/mine/:id", asyncHandler(getMineQuizById));
 quizzesRouter.delete("/:id", asyncHandler(deleteDraftQuiz));
 
 // public
-
 quizzesRouter.get("/", validateQuery(publicQuizListQuerySchema), asyncHandler(getQuizzes));
 quizzesRouter.get("/:id", asyncHandler(getQuizById));
 

@@ -22,6 +22,7 @@ import {
   setPublicQuizDetail,
   setPublicQuizList,
 } from "@/services/quiz/quiz-cache.service";
+import { redisConfig } from "@/config/redis";
 
 async function getInternalUserId(clerkUserId: string) {
   const user = await getUserByClerkId(clerkUserId);
@@ -61,11 +62,11 @@ export const createQuiz: RequestHandler = async (req, res) => {
           type: question.type,
           explanation: question.explanation,
           points: question.points,
+          correctOptionOrders: question.correctOptionOrders,
           order: question.order ?? index + 1,
           options: {
             create: question.options.map((option, optionIndex) => ({
               text: option.text,
-              is_correct: option.is_correct,
               order: optionIndex + 1,
             })),
           },
@@ -118,6 +119,8 @@ export const getQuizzes: RequestHandler = async (req, res) => {
       icon: true,
       duration: true,
       status: true,
+      randomize: true,
+      show_correct_answers: true,
       createdAt: true,
       updatedAt: true,
       _count: { select: { questions: true } },
@@ -184,6 +187,8 @@ export const getMineQuizzes: RequestHandler = async (req, res) => {
       attempts: true,
       difficulty: true,
       status: true,
+      randomize: true,
+      show_correct_answers: true,
       createdAt: true
     },
     orderBy: [
@@ -216,6 +221,7 @@ export const getMineQuizzes: RequestHandler = async (req, res) => {
 export const getQuizById: RequestHandler = async (req, res) => {
   const id = getParam(req.params.id);
   const cached = await getPublicQuizDetail(id);
+
   if (cached !== null) {
     res.json(cached);
     return;
@@ -240,6 +246,7 @@ export const getQuizById: RequestHandler = async (req, res) => {
           question: true,
           type: true,
           points: true,
+          randomize: true,
           order: true,
           options: {
             select: { id: true, text: true, order: true },
@@ -254,7 +261,7 @@ export const getQuizById: RequestHandler = async (req, res) => {
     throw new AppError("Quiz not found", 404);
   }
 
-  await setPublicQuizDetail(id, quiz);
+  await setPublicQuizDetail(id, quiz, (quiz.duration * 60) + redisConfig.QUIZ_EXTRA_TTL_SECONDS);
   res.json(quiz);
 };
 

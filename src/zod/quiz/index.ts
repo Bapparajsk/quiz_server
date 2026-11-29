@@ -7,7 +7,6 @@ import {
 
 const createQuestionOptionSchema = z.object({
   text: z.string().trim().min(1).max(500),
-  is_correct: z.boolean().optional().default(false),
 }).strict();
 
 const createQuestionSchema = z.object({
@@ -16,10 +15,12 @@ const createQuestionSchema = z.object({
   explanation: z.string().trim().max(2000).nullable().optional(),
   points: z.coerce.number().int().positive().max(100).optional().default(1),
   order: z.coerce.number().int().positive().max(10000).optional(),
+  correctOptionOrders: z.array(z.number()),
   randomize: z.boolean().default(true),
   options: z.array(createQuestionOptionSchema).min(2).max(20),
 }).strict().superRefine((question, context) => {
-  const correctCount = question.options.filter((option) => option.is_correct).length;
+
+  const correctCount = question.correctOptionOrders.length;
 
   if (correctCount === 0) {
     context.addIssue({

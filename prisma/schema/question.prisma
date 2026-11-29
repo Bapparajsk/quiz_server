@@ -10,6 +10,7 @@ model Question {
   points      Int          @default(1)
   order       Int
   randomize   Boolean      @default(true)
+  correctOptionOrders Int[]
 
   options QuestionOption[]
   answers QuizAnswer[]
@@ -28,7 +29,6 @@ model QuestionOption {
   question    Question @relation(fields: [question_id], references: [id], onDelete: Cascade)
 
   text       String
-  is_correct Boolean @default(false)
   order      Int
 
   selected_in_answers QuizAnswerOption[]

@@ -15,12 +15,12 @@ async function getOrNull(key: string): Promise<CacheValue | null> {
   }
 }
 
-async function set(key: string, value: CacheValue): Promise<void> {
+async function set(key: string, value: CacheValue, EX?: number | undefined): Promise<void> {
   if (!redis.isReady) return;
 
   try {
     await redis.set(key, JSON.stringify(value), {
-      EX: redisConfig.QUIZ_CACHE_TTL_SECONDS,
+      EX: EX ?? redisConfig.QUIZ_CACHE_TTL_SECONDS
     });
   } catch (error) {
     console.error("Quiz cache write failed:", error);
@@ -75,8 +75,8 @@ export async function getPublicQuizDetail(id: string): Promise<unknown | null> {
   return getOrNull(`quiz:public:detail:${id}`);
 }
 
-export async function setPublicQuizDetail(id: string, value: unknown): Promise<void> {
-  await set(`quiz:public:detail:${id}`, value);
+export async function setPublicQuizDetail(id: string, value: unknown, EX?: number): Promise<void> {
+  await set(`quiz:public:detail:${id}`, value, EX);
 }
 
 export async function getMineQuizDetail(ownerId: string, id: string): Promise<unknown | null> {
