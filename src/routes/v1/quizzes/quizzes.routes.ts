@@ -6,6 +6,7 @@ import {
   updateQuizSchema,
   quizListQuerySchema,
   publicQuizListQuerySchema,
+  submitQuizAnswerSchema,
 } from "@/zod/quiz";
 import {
   archiveQuiz,
@@ -16,6 +17,8 @@ import {
   getMineQuizById,
   getMineQuizzes,
   publishQuiz,
+  startQuizAttempt,
+  submitQuizAnswer,
   updateQuiz,
 } from "@/controllers/quiz";
 
@@ -34,6 +37,12 @@ quizzesRouter.get("/mine/:id", asyncHandler(getMineQuizById));
 quizzesRouter.delete("/:id", asyncHandler(deleteDraftQuiz));
 
 // public
+quizzesRouter.post("/:id/start", asyncHandler(startQuizAttempt));
+quizzesRouter.post(
+  "/attempts/:attemptId/answers",
+  validateBody(submitQuizAnswerSchema),
+  asyncHandler(submitQuizAnswer),
+);
 quizzesRouter.get("/", validateQuery(publicQuizListQuerySchema), asyncHandler(getQuizzes));
 quizzesRouter.get("/:id", asyncHandler(getQuizById));
 

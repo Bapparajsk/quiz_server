@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   createQuizSchema,
   publicQuizListQuerySchema,
+  submitQuizAnswerSchema,
   updateQuizSchema,
 } from "@/zod/quiz";
 import {
@@ -11,6 +12,24 @@ import {
   validateQuizForPublishing,
 } from "@/services/quiz";
 import { AppError } from "@/utils/appError";
+import { optionOrdersMatch } from "@/services/quiz/quiz-attempt.service";
+
+test("answer selection matches correct option orders independent of selection order", () => {
+  assert.equal(optionOrdersMatch([3, 1], [1, 3]), true);
+  assert.equal(optionOrdersMatch([1], [1, 3]), false);
+  assert.equal(optionOrdersMatch([1, 2], [1, 3]), false);
+});
+
+test("answer submissions require unique selected option IDs", () => {
+  assert.equal(submitQuizAnswerSchema.safeParse({
+    questionId: "question-1",
+    selectedOptionIds: ["option-1", "option-1"],
+  }).success, false);
+  assert.equal(submitQuizAnswerSchema.safeParse({
+    questionId: "question-1",
+    selectedOptionIds: ["option-1", "option-2"],
+  }).success, true);
+});
 
 test("accepts a valid nested quiz and rejects extra identity fields", () => {
   const valid = createQuizSchema.safeParse({
@@ -23,9 +42,10 @@ test("accepts a valid nested quiz and rejects extra identity fields", () => {
       type: "SINGLE_CHOICE",
       points: 1,
       order: 1,
+      correctOptionOrders: [1],
       options: [
-        { text: "Linear data structure", is_correct: true },
-        { text: "Database", is_correct: false },
+        { text: "Linear data structure", order: 1 },
+        { text: "Database", order: 2 },
       ],
     }],
   });
@@ -41,6 +61,21 @@ test("accepts a valid nested quiz and rejects extra identity fields", () => {
 });
 
 test("rejects invalid answer configurations and duplicate question orders", () => {
+  const invalidCorrectOrders = createQuizSchema.safeParse({
+    title: "Quiz",
+    chapter: "Chapter",
+    duration: 10,
+    questions: [{
+      question: "Pick the first option",
+      correctOptionOrders: [3],
+      options: [
+        { text: "A", order: 1 },
+        { text: "B", order: 2 },
+      ],
+    }],
+  });
+  assert.equal(invalidCorrectOrders.success, false);
+
   const duplicateOrder = createQuizSchema.safeParse({
     title: "Quiz",
     chapter: "Chapter",
@@ -50,18 +85,20 @@ test("rejects invalid answer configurations and duplicate question orders", () =
         question: "First",
         type: "TRUE_FALSE",
         order: 1,
+        correctOptionOrders: [1],
         options: [
-          { text: "True", is_correct: true },
-          { text: "False", is_correct: false },
+          { text: "True", order: 1 },
+          { text: "False", order: 2 },
         ],
       },
       {
         question: "Second",
         type: "SINGLE_CHOICE",
         order: 1,
+        correctOptionOrders: [1],
         options: [
-          { text: "A", is_correct: true },
-          { text: "B", is_correct: false },
+          { text: "A", order: 1 },
+          { text: "B", order: 2 },
         ],
       },
     ],
@@ -75,9 +112,10 @@ test("rejects invalid answer configurations and duplicate question orders", () =
     questions: [{
       question: "True or false?",
       type: "TRUE_FALSE",
+      correctOptionOrders: [1, 2],
       options: [
-        { text: "True", is_correct: true },
-        { text: "False", is_correct: true },
+        { text: "True", order: 1 },
+        { text: "False", order: 2 },
       ],
     }],
   });
@@ -120,7 +158,8 @@ test("rejects empty quizzes and invalid publishing content", () => {
         type: "SINGLE_CHOICE",
         points: 1,
         order: 1,
-        options: [{ text: "Only", is_correct: true, order: 1 }],
+        correctOptionOrders: [1],
+        options: [{ text: "Only", order: 1 }],
       }],
     }),
     (error) => error instanceof AppError && error.statusCode === 400,

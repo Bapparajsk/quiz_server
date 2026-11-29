@@ -10,9 +10,9 @@ type QuizWithContent = {
     type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE";
     points: number;
     order: number;
+    correctOptionOrders: number[];
     options: Array<{
       text: string;
-      is_correct: boolean;
       order: number;
     }>;
   }>;
@@ -44,21 +44,32 @@ export function validateQuizForPublishing(quiz: QuizWithContent): void {
       throw new AppError("Every question must have at least two options", 400);
     }
 
-    const correctOptions = question.options.filter((option) => option.is_correct);
     for (const option of question.options) {
       if (!option.text.trim()) {
         throw new AppError("Option text cannot be empty", 400);
       }
+      if (!Number.isInteger(option.order) || option.order <= 0) {
+        throw new AppError("Option ordering must contain positive integers", 400);
+      }
     }
 
-    if (question.type === "SINGLE_CHOICE" && correctOptions.length !== 1) {
+    const optionOrders = new Set(question.options.map((option) => option.order));
+    if (
+      question.correctOptionOrders.length === 0
+      || new Set(question.correctOptionOrders).size !== question.correctOptionOrders.length
+      || question.correctOptionOrders.some((order) => !optionOrders.has(order))
+    ) {
+      throw new AppError("Correct option orders must match unique question options", 400);
+    }
+
+    if (question.type === "SINGLE_CHOICE" && question.correctOptionOrders.length !== 1) {
       throw new AppError("SINGLE_CHOICE questions must have exactly one correct option", 400);
     }
-    if (question.type === "MULTIPLE_CHOICE" && correctOptions.length < 1) {
+    if (question.type === "MULTIPLE_CHOICE" && question.correctOptionOrders.length < 1) {
       throw new AppError("MULTIPLE_CHOICE questions must have at least one correct option", 400);
     }
     if (question.type === "TRUE_FALSE") {
-      if (question.options.length !== 2 || correctOptions.length !== 1) {
+      if (question.options.length !== 2 || question.correctOptionOrders.length !== 1) {
         throw new AppError("TRUE_FALSE questions require two options and exactly one correct option", 400);
       }
     }

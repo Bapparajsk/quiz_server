@@ -7,6 +7,7 @@ import {
 
 const createQuestionOptionSchema = z.object({
   text: z.string().trim().min(1).max(500),
+  order: z.number().int().min(1).max(4),
 }).strict();
 
 const createQuestionSchema = z.object({
@@ -26,7 +27,27 @@ const createQuestionSchema = z.object({
     context.addIssue({
       code: z.ZodIssueCode.custom,
       message: "At least one option must be correct",
+      path: ["correctOptionOrders"],
+    });
+  }
+
+  const optionOrders = question.options.map((option) => option.order);
+  if (new Set(optionOrders).size !== optionOrders.length) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Option order values must be unique",
       path: ["options"],
+    });
+  }
+
+  if (
+    new Set(question.correctOptionOrders).size !== correctCount
+    || question.correctOptionOrders.some((order) => !optionOrders.includes(order))
+  ) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Correct option orders must match unique option orders",
+      path: ["correctOptionOrders"],
     });
   }
 
@@ -35,7 +56,7 @@ const createQuestionSchema = z.object({
       context.addIssue({
         code: z.ZodIssueCode.custom,
         message: `${question.type} questions must have exactly one correct option`,
-        path: ["options"],
+        path: ["correctOptionOrders"],
       });
     }
   }
@@ -103,3 +124,13 @@ export const publicQuizListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
   cursor: z.string().base64url().optional(),
 }).strict();
+
+export const submitQuizAnswerSchema = z.object({
+  questionId: z.string().min(1),
+  selectedOptionIds: z.array(z.string().min(1)).min(1).max(20).refine(
+    (optionIds) => new Set(optionIds).size === optionIds.length,
+    "Selected option IDs must be unique",
+  ),
+}).strict();
+
+export type SubmitQuizAnswerInput = z.infer<typeof submitQuizAnswerSchema>;
