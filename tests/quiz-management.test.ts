@@ -16,6 +16,10 @@ import {
   optionOrdersMatch,
   summarizeAttemptAnswers,
 } from "@/services/quiz/quiz-attempt.service";
+import {
+  calculateQuizExplorerProgress,
+  calculateQuizXP,
+} from "@/services/user/user-quiz-explorer.service";
 
 test("answer selection matches correct option orders independent of selection order", () => {
   assert.equal(optionOrdersMatch([3, 1], [1, 3]), true);
@@ -50,6 +54,40 @@ test("attempt summary totals answers when finishing a quiz", () => {
     incorrect: 0,
     accuracy: 0,
     answered: 0,
+  });
+});
+
+test("quiz explorer progress tracks weighted accuracy, XP, and level thresholds", () => {
+  assert.equal(calculateQuizXP(3, 3), 40);
+  assert.equal(calculateQuizXP(2, 3), 20);
+  assert.equal(calculateQuizXP(0, 0), 0);
+
+  assert.deepEqual(calculateQuizExplorerProgress({
+    level: 1,
+    solved: 2,
+    accuracy: 50,
+    currentXP: 90,
+    nextLevelXP: 100,
+  }, 7, 10, 30), {
+    level: 2,
+    solved: 3,
+    accuracy: 70,
+    currentXP: 20,
+    nextLevelXP: 200,
+  });
+
+  assert.deepEqual(calculateQuizExplorerProgress({
+    level: 1,
+    solved: 2,
+    accuracy: 50,
+    currentXP: 20,
+    nextLevelXP: 100,
+  }, 7, 10, 0), {
+    level: 1,
+    solved: 3,
+    accuracy: 70,
+    currentXP: 20,
+    nextLevelXP: 100,
   });
 });
 
