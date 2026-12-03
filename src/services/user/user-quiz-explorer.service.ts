@@ -8,6 +8,13 @@ export type QuizExplorerProgress = {
     nextLevelXP: number;
 };
 
+type QuizExplorerProgressUpdate = {
+    correctAnswersThisAttempt: number;
+    totalCorrectAnswers: number;
+    totalAnsweredQuestions: number;
+    xpAwarded: number;
+};
+
 export function calculateQuizXP(correctAnswers: number, answeredQuestions: number): number {
     return (correctAnswers * 10)
         + (answeredQuestions > 0 && correctAnswers === answeredQuestions ? 10 : 0);
@@ -15,26 +22,23 @@ export function calculateQuizXP(correctAnswers: number, answeredQuestions: numbe
 
 export function calculateQuizExplorerProgress(
     explorer: QuizExplorerProgress,
-    totalCorrectAnswers: number,
-    totalAnsweredQuestions: number,
-    xpAwarded: number,
+    update: QuizExplorerProgressUpdate,
 ): QuizExplorerProgress {
     let level = explorer.level;
-    let currentXP = explorer.currentXP + xpAwarded;
+    let currentXP = explorer.currentXP + update.xpAwarded;
     let nextLevelXP = explorer.nextLevelXP;
 
     while (nextLevelXP > 0 && currentXP >= nextLevelXP) {
-        currentXP -= nextLevelXP;
         level += 1;
-        nextLevelXP += 100;
+        nextLevelXP *= 2;
     }
 
     return {
         level,
-        solved: totalCorrectAnswers + explorer.solved,
-        accuracy: totalAnsweredQuestions === 0
+        solved: explorer.solved + update.correctAnswersThisAttempt,
+        accuracy: update.totalAnsweredQuestions === 0
             ? explorer.accuracy
-            : (totalCorrectAnswers / totalAnsweredQuestions) * 100,
+            : (update.totalCorrectAnswers / update.totalAnsweredQuestions) * 100,
         currentXP,
         nextLevelXP,
     };

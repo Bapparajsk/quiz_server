@@ -68,11 +68,16 @@ test("quiz explorer progress tracks weighted accuracy, XP, and level thresholds"
     accuracy: 50,
     currentXP: 90,
     nextLevelXP: 100,
-  }, 7, 10, 30), {
+  }, {
+    correctAnswersThisAttempt: 2,
+    totalCorrectAnswers: 7,
+    totalAnsweredQuestions: 10,
+    xpAwarded: 30,
+  }), {
     level: 2,
-    solved: 3,
+    solved: 4,
     accuracy: 70,
-    currentXP: 20,
+    currentXP: 120,
     nextLevelXP: 200,
   });
 
@@ -82,12 +87,36 @@ test("quiz explorer progress tracks weighted accuracy, XP, and level thresholds"
     accuracy: 50,
     currentXP: 20,
     nextLevelXP: 100,
-  }, 7, 10, 0), {
+  }, {
+    correctAnswersThisAttempt: 0,
+    totalCorrectAnswers: 7,
+    totalAnsweredQuestions: 10,
+    xpAwarded: 0,
+  }), {
     level: 1,
-    solved: 3,
+    solved: 2,
     accuracy: 70,
     currentXP: 20,
     nextLevelXP: 100,
+  });
+
+  assert.deepEqual(calculateQuizExplorerProgress({
+    level: 1,
+    solved: 0,
+    accuracy: 0,
+    currentXP: 0,
+    nextLevelXP: 100,
+  }, {
+    correctAnswersThisAttempt: 0,
+    totalCorrectAnswers: 0,
+    totalAnsweredQuestions: 0,
+    xpAwarded: 700,
+  }), {
+    level: 4,
+    solved: 0,
+    accuracy: 0,
+    currentXP: 700,
+    nextLevelXP: 800,
   });
 });
 

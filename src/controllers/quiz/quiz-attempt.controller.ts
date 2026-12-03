@@ -295,12 +295,22 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
           const totalAnsweredQuestions = await tx.quizAnswer.count({
             where: { attempt: { user_id: session.internalUserId } },
           });
+          const totalCorrectAnswers = await tx.quizAnswer.count({
+            where: {
+              attempt: { user_id: session.internalUserId },
+              is_correct: true,
+            },
+          });
+
           const xpAwarded = calculateQuizXP(result.correct, result.answered);
           const progress = calculateQuizExplorerProgress(
             explorer,
-            result.correct,
-            totalAnsweredQuestions,
-            xpAwarded,
+            {
+              correctAnswersThisAttempt: result.correct,
+              totalCorrectAnswers,
+              totalAnsweredQuestions,
+              xpAwarded,
+            },
           );
 
           await tx.quizExplorer.update({
