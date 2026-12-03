@@ -24,8 +24,7 @@ export const handleClerkWebhook: RequestHandler = async (req, res) => {
 
 
     switch (event.type) {
-        case "user.created":
-        case "user.updated": {
+        case "user.created":{
             const user = event.data;
 
             const userProfile = await prisma.user.upsert({
