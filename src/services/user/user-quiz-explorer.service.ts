@@ -15,9 +15,17 @@ type QuizExplorerProgressUpdate = {
     xpAwarded: number;
 };
 
-export function calculateQuizXP(correctAnswers: number, answeredQuestions: number): number {
-    return (correctAnswers * 10)
-        + (answeredQuestions > 0 && correctAnswers === answeredQuestions ? 10 : 0);
+export function calculateQuizXP(
+    baseXP: number,
+    correctAnswers: number,
+    answeredQuestions: number,
+): number {
+    const isPerfectAttempt = answeredQuestions > 0
+        && correctAnswers === answeredQuestions;
+
+    return isPerfectAttempt
+        ? baseXP + Math.round(baseXP * 0.2)
+        : baseXP;
 }
 
 export function calculateQuizExplorerProgress(

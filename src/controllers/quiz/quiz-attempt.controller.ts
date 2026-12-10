@@ -302,7 +302,11 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
             },
           });
 
-          const xpAwarded = calculateQuizXP(result.correct, result.answered);
+          const xpAwarded = calculateQuizXP(
+            result.score,
+            result.correct,
+            result.answered,
+          );
           const progress = calculateQuizExplorerProgress(
             explorer,
             {

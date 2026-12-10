@@ -58,9 +58,9 @@ test("attempt summary totals answers when finishing a quiz", () => {
 });
 
 test("quiz explorer progress tracks weighted accuracy, XP, and level thresholds", () => {
-  assert.equal(calculateQuizXP(3, 3), 40);
-  assert.equal(calculateQuizXP(2, 3), 20);
-  assert.equal(calculateQuizXP(0, 0), 0);
+  assert.equal(calculateQuizXP(10, 3, 3), 12);
+  assert.equal(calculateQuizXP(5, 2, 3), 5);
+  assert.equal(calculateQuizXP(0, 0, 0), 0);
 
   assert.deepEqual(calculateQuizExplorerProgress({
     level: 1,
