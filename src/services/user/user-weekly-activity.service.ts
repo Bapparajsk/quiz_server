@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { redis } from "@/lib/redis";
+import { redisConfig } from "@/config/redis";
 import { getLocalDate, PROJECT_TIME_ZONE } from "@/utils/date";
 
 export type WeeklyQuizActivityDay = {
@@ -9,6 +11,54 @@ export type WeeklyQuizActivityDay = {
 type QuizAttemptForActivity = {
     startedAt: Date;
 };
+
+function getWeeklyActivityCacheKey(internalUserId: string): string {
+    return `user:v1:${internalUserId}:weekly-activity:${getLocalDate()}`;
+}
+
+async function getCachedWeeklyActivity(
+    internalUserId: string,
+): Promise<WeeklyQuizActivityDay[] | null> {
+    if (redis.status !== "ready") return null;
+
+    try {
+        const cached = await redis.get(getWeeklyActivityCacheKey(internalUserId));
+        return cached === null
+            ? null
+            : JSON.parse(cached) as WeeklyQuizActivityDay[];
+    } catch (error) {
+        console.error("Weekly activity cache read failed:", error);
+        return null;
+    }
+}
+
+async function setCachedWeeklyActivity(
+    internalUserId: string,
+    weeklyActivity: WeeklyQuizActivityDay[],
+): Promise<void> {
+    if (redis.status !== "ready") return;
+
+    try {
+        await redis.set(
+            getWeeklyActivityCacheKey(internalUserId),
+            JSON.stringify(weeklyActivity),
+            "EX",
+            redisConfig.WEEKLY_ACTIVITY_CACHE_TTL_SECONDS,
+        );
+    } catch (error) {
+        console.error("Weekly activity cache write failed:", error);
+    }
+}
+
+export async function invalidateWeeklyActivityCache(internalUserId: string): Promise<void> {
+    if (redis.status !== "ready") return;
+
+    try {
+        await redis.del(getWeeklyActivityCacheKey(internalUserId));
+    } catch (error) {
+        console.error("Weekly activity cache invalidation failed:", error);
+    }
+}
 
 export function getWeeklyActivityRange(now?: Date) {
     const currentDay = getLocalDate(now, PROJECT_TIME_ZONE);
@@ -50,6 +100,9 @@ export async function getWeeklyQuizActivity(
     internalUserId: string,
     now?: Date,
 ): Promise<WeeklyQuizActivityDay[]> {
+    const cached = await getCachedWeeklyActivity(internalUserId);
+    if (cached !== null) return cached;
+
     const { start, end } = getWeeklyActivityRange(now);
 
     const attempts = await prisma.quizAttempt.findMany({
@@ -66,5 +119,7 @@ export async function getWeeklyQuizActivity(
         },
     });
 
-    return buildWeeklyQuizActivity(attempts, now);
+    const weeklyActivity = buildWeeklyQuizActivity(attempts, now);
+    await setCachedWeeklyActivity(internalUserId, weeklyActivity);
+    return weeklyActivity;
 }

@@ -6,7 +6,10 @@ import { redisConfig } from "@/config/redis";
 import { AppError } from "@/utils/appError";
 import type { SubmitQuizAnswerInput } from "@/zod/quiz";
 import { getInternalUserId, getParam } from "@/controllers/quiz/quiz-controller.utils";
-import { invalidateUserCache } from "@/services/user";
+import {
+  invalidateUserCache,
+  invalidateWeeklyActivityCache,
+} from "@/services/user";
 import {
   calculateQuizExplorerProgress,
   calculateQuizXP,
@@ -350,6 +353,7 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
       answered: persistedAttempt.answered,
     };
     await invalidateUserCache(req.userId);
+    await invalidateWeeklyActivityCache(session.internalUserId);
     await markAttemptCompleted(attemptId, finalResult);
     res.json({ attemptId, status: persistedAttempt.attempt.status, ...finalResult });
   } catch (error) {
