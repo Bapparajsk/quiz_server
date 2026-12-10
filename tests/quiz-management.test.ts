@@ -20,6 +20,11 @@ import {
   calculateQuizExplorerProgress,
   calculateQuizXP,
 } from "@/services/user/user-quiz-explorer.service";
+import {
+  buildWeeklyQuizActivity,
+  getWeeklyActivityRange,
+} from "@/services/user/user-weekly-activity.service";
+import { getLocalDate } from "@/utils/date";
 
 test("answer selection matches correct option orders independent of selection order", () => {
   assert.equal(optionOrdersMatch([3, 1], [1, 3]), true);
@@ -133,6 +138,27 @@ test("quiz explorer progress tracks weighted accuracy, XP, and level thresholds"
     currentXP: 700,
     nextLevelXP: 800,
   });
+});
+
+test("weekly activity includes the current local day and six prior days", () => {
+  const now = new Date("2026-12-10T20:00:00.000Z");
+  const range = getWeeklyActivityRange(now);
+
+  assert.equal(getLocalDate(now), "2026-12-11");
+  assert.equal(range.start.toISOString(), "2026-12-04T18:30:00.000Z");
+  assert.equal(range.end.toISOString(), "2026-12-11T18:30:00.000Z");
+  assert.deepEqual(buildWeeklyQuizActivity([
+    { startedAt: new Date("2026-12-05T02:00:00.000Z") },
+    { startedAt: new Date("2026-12-05T08:00:00.000Z") },
+  ], now), [
+    { date: "2026-12-11", count: 0 },
+    { date: "2026-12-10", count: 0 },
+    { date: "2026-12-09", count: 0 },
+    { date: "2026-12-08", count: 0 },
+    { date: "2026-12-07", count: 0 },
+    { date: "2026-12-06", count: 0 },
+    { date: "2026-12-05", count: 2 },
+  ]);
 });
 
 test("answer submissions require unique selected option IDs", () => {

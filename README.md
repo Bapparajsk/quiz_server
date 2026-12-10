@@ -25,6 +25,7 @@ BullMQ uses `REDIS_URL` for a separate queue connection. Register a job handler 
 - `GET /` — API status (requires a Clerk session token as a bearer token)
 - `GET /health` — checks PostgreSQL and Redis (requires a Clerk session token as a bearer token)
 - `GET /api/v1/me` — returns the authenticated Clerk user ID
+- `GET /api/v1/me/weekly-activity` — returns completed quiz plays for the current UTC day and the six preceding days
 - `GET /api/me` — backward-compatible alias for `/api/v1/me`
 - `POST /api/v1/webhooks/clerk` — syncs Clerk user create, update, and delete events
 - Socket.IO — connect to `http://localhost:3000` with `path: "/ws"`; clients can emit `echo` and listen for the echoed `echo` event

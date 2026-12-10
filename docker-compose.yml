@@ -7,6 +7,11 @@ services:
       POSTGRES_USER: quizflow
       POSTGRES_PASSWORD: quizflow_secret
       POSTGRES_DB: quizflow
+      TZ: Asia/Kolkata
+      PGTZ: Asia/Kolkata
+
+    command: ["postgres", "-c", "timezone=Asia/Kolkata"]
+
     ports:
       - "5432:5432"
     volumes:
