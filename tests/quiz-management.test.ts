@@ -55,11 +55,26 @@ test("attempt summary totals answers when finishing a quiz", () => {
     accuracy: 0,
     answered: 0,
   });
+  assert.deepEqual(summarizeAttemptAnswers([
+    {
+      questionId: "question-1",
+      selectedOptionIds: ["option-1"],
+      isCorrect: true,
+      pointsAwarded: 2,
+    },
+  ], 3), {
+    score: 2,
+    correct: 1,
+    incorrect: 2,
+    accuracy: (1 / 3) * 100,
+    answered: 1,
+  });
 });
 
 test("quiz explorer progress tracks weighted accuracy, XP, and level thresholds", () => {
   assert.equal(calculateQuizXP(10, 3, 3), 12);
   assert.equal(calculateQuizXP(5, 2, 3), 5);
+  assert.equal(calculateQuizXP(10, 5, 10), 10);
   assert.equal(calculateQuizXP(0, 0, 0), 0);
 
   assert.deepEqual(calculateQuizExplorerProgress({

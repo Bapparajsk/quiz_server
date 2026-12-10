@@ -265,16 +265,20 @@ export async function markAttemptCompleted(
     .exec();
 }
 
-export function summarizeAttemptAnswers(answers: AttemptAnswer[]): AttemptResult {
+export function summarizeAttemptAnswers(
+  answers: AttemptAnswer[],
+  totalQuestions?: number,
+): AttemptResult {
   const correct = answers.filter((answer) => answer.isCorrect).length;
-  const incorrect = answers.length - correct;
+  const questionCount = totalQuestions ?? answers.length;
+  const incorrect = questionCount - correct;
   const score = answers.reduce((total, answer) => total + answer.pointsAwarded, 0);
 
   return {
     score,
     correct,
     incorrect,
-    accuracy: answers.length === 0 ? 0 : (correct / answers.length) * 100,
+    accuracy: questionCount === 0 ? 0 : (correct / questionCount) * 100,
     answered: answers.length,
   };
 }

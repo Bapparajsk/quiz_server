@@ -18,10 +18,10 @@ type QuizExplorerProgressUpdate = {
 export function calculateQuizXP(
     baseXP: number,
     correctAnswers: number,
-    answeredQuestions: number,
+    totalQuestions: number,
 ): number {
-    const isPerfectAttempt = answeredQuestions > 0
-        && correctAnswers === answeredQuestions;
+    const isPerfectAttempt = totalQuestions > 0
+        && correctAnswers === totalQuestions;
 
     return isPerfectAttempt
         ? baseXP + Math.round(baseXP * 0.2)

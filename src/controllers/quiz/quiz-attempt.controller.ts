@@ -219,7 +219,12 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
 
   try {
     const answers = await getAttemptAnswers(attemptId);
-    const result = summarizeAttemptAnswers(answers);
+    const isExpired = session.status === "EXPIRED"
+      || Date.now() >= new Date(session.expiresAt).getTime();
+    const result = summarizeAttemptAnswers(
+      answers,
+      isExpired ? session.totalQuestions : undefined,
+    );
     const createAttemptData = {
       id: attemptId,
       quiz_id: session.quizId,
@@ -305,7 +310,7 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
           const xpAwarded = calculateQuizXP(
             result.score,
             result.correct,
-            result.answered,
+            session.totalQuestions,
           );
           const progress = calculateQuizExplorerProgress(
             explorer,
