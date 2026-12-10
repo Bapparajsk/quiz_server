@@ -18,6 +18,8 @@ npm run dev
 
 Set `DATABASE_URL`, `REDIS_URL`, `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `CLERK_WEBHOOK_SIGNING_SECRET` in `.env` before starting the server. The server validates its environment at startup.
 
+BullMQ uses `REDIS_URL` for a separate queue connection. Register a job handler with `registerQueueHandler` and enqueue work with `enqueueJob` from `src/lib/queue.ts`. The worker automatically processes registered jobs and closes during server shutdown.
+
 ## Endpoints
 
 - `GET /` — API status (requires a Clerk session token as a bearer token)

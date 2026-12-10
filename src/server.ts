@@ -3,11 +3,13 @@ import { createServer } from "node:http";
 import { app } from "@/app.js";
 import { env } from "@/config/env.js";
 import { redis } from "@/lib/redis.js";
+import { closeQueue, queueWorker } from "@/lib/queue.js";
 import { initializeWebSocket } from "@/lib/websocket.js";
 import { devConfig } from "@/config/dev.js";
 
 async function start() {
   await redis.connect();
+  await queueWorker.waitUntilReady();
 
   const server = createServer(app);
   const io = initializeWebSocket(server);
@@ -16,6 +18,7 @@ async function start() {
     console.log(`🚀 API listening on http://localhost:${env.PORT}`);
     console.log(`🔌 Socket.IO listening on /ws`);
     console.log(`🟢 Redis connected`);
+    console.log(`📬 BullMQ worker ready`);
     console.log(`Authentication : ${devConfig.skipAuth ? "SKIPPED (DEV)" : "ENABLED"}`)
 
   });
@@ -46,6 +49,9 @@ async function start() {
 
       console.log("🔴 Redis disconnected");
 
+      await closeQueue();
+      console.log("📬 BullMQ queue closed");
+
       const uptime = process.uptime();
       const cpu = process.cpuUsage();
 
@@ -72,6 +78,8 @@ async function start() {
 
 start().catch(async (error: unknown) => {
   console.error("Failed to start server:", error);
+
+  await closeQueue();
 
   if (redis.isOpen) {
     await redis.disconnect();
