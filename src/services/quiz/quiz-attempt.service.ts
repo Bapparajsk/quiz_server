@@ -68,8 +68,8 @@ export async function storeAttemptSession(
   };
 
   await redis.multi()
-    .hSet(sessionKey(attemptId), sessionValues)
-    .hSet(questionsKey(attemptId), serializedQuestions)
+    .hset(sessionKey(attemptId), sessionValues)
+    .hset(questionsKey(attemptId), serializedQuestions)
     .expire(sessionKey(attemptId), ttlSeconds)
     .expire(questionsKey(attemptId), ttlSeconds)
     .expire(answersKey(attemptId), ttlSeconds)
@@ -77,7 +77,7 @@ export async function storeAttemptSession(
 }
 
 export async function getAttemptSession(attemptId: string): Promise<AttemptSession | null> {
-  const values = await redis.hGetAll(sessionKey(attemptId));
+  const values = await redis.hgetall(sessionKey(attemptId));
   if (Object.keys(values).length === 0) {
     return null;
   }
@@ -124,7 +124,7 @@ export async function getAttemptQuestion(
   attemptId: string,
   questionId: string,
 ): Promise<AttemptQuestion | null> {
-  const serialized = await redis.hGet(questionsKey(attemptId), questionId);
+  const serialized = await redis.hget(questionsKey(attemptId), questionId);
   if (serialized === null || serialized === undefined) {
     return null;
   }
@@ -157,15 +157,13 @@ export async function recordAttemptAnswer(
       end
       return inserted
     `,
-    {
-      keys: [sessionKey(attemptId), answersKey(attemptId)],
-      arguments: [
-        answer.questionId,
-        JSON.stringify(answer),
-        String(ttlSeconds),
-        String(Date.now()),
-      ],
-    },
+    2,
+    sessionKey(attemptId),
+    answersKey(attemptId),
+    answer.questionId,
+    JSON.stringify(answer),
+    String(ttlSeconds),
+    String(Date.now()),
   );
 
   if (result === 1) return "recorded";
@@ -175,7 +173,7 @@ export async function recordAttemptAnswer(
 }
 
 export async function getAttemptAnswers(attemptId: string): Promise<AttemptAnswer[]> {
-  const entries = await redis.hGetAll(answersKey(attemptId));
+  const entries = await redis.hgetall(answersKey(attemptId));
   return Object.entries(entries).map(([questionId, serialized]) => {
     const answer: unknown = JSON.parse(serialized);
     if (!isAttemptAnswer(answer) || answer.questionId !== questionId) {
@@ -186,7 +184,7 @@ export async function getAttemptAnswers(attemptId: string): Promise<AttemptAnswe
 }
 
 export async function countAttemptAnswers(attemptId: string): Promise<number> {
-  return redis.hLen(answersKey(attemptId));
+  return redis.hlen(answersKey(attemptId));
 }
 
 export async function markAttemptExpired(attemptId: string): Promise<void> {
@@ -197,7 +195,8 @@ export async function markAttemptExpired(attemptId: string): Promise<void> {
       end
       return 1
     `,
-    { keys: [sessionKey(attemptId)], arguments: [] },
+    1,
+    sessionKey(attemptId),
   );
 }
 
@@ -225,7 +224,9 @@ export async function beginAttemptFinish(
       )
       return 1
     `,
-    { keys: [sessionKey(attemptId)], arguments: [String(Date.now())] },
+    1,
+    sessionKey(attemptId),
+    String(Date.now()),
   );
 
   if (result === 1) return "started";
@@ -247,7 +248,9 @@ export async function restoreAttemptFinish(
       end
       return 1
     `,
-    { keys: [sessionKey(attemptId)], arguments: [status] },
+    1,
+    sessionKey(attemptId),
+    status,
   );
 }
 
@@ -256,12 +259,12 @@ export async function markAttemptCompleted(
   result: AttemptResult,
 ): Promise<void> {
   await redis.multi()
-    .hSet(sessionKey(attemptId), {
+    .hset(sessionKey(attemptId), {
       status: "COMPLETED",
       result: JSON.stringify(result),
     })
-    .hDel(sessionKey(attemptId), ["finishStartedAt", "finishPreviousStatus"])
-    .del([questionsKey(attemptId), answersKey(attemptId)])
+    .hdel(sessionKey(attemptId), "finishStartedAt", "finishPreviousStatus")
+    .del(questionsKey(attemptId), answersKey(attemptId))
     .exec();
 }
 

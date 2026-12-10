@@ -4,7 +4,7 @@ import { redisConfig } from "@/config/redis";
 type CacheValue = unknown;
 
 async function getOrNull(key: string): Promise<CacheValue | null> {
-  if (!redis.isReady) return null;
+  if (redis.status !== "ready") return null;
 
   try {
     const value = await redis.get(key);
@@ -16,19 +16,22 @@ async function getOrNull(key: string): Promise<CacheValue | null> {
 }
 
 async function set(key: string, value: CacheValue, EX?: number | undefined): Promise<void> {
-  if (!redis.isReady) return;
+  if (redis.status !== "ready") return;
 
   try {
-    await redis.set(key, JSON.stringify(value), {
-      EX: EX ?? redisConfig.QUIZ_CACHE_TTL_SECONDS
-    });
+    await redis.set(
+      key,
+      JSON.stringify(value),
+      "EX",
+      EX ?? redisConfig.QUIZ_CACHE_TTL_SECONDS,
+    );
   } catch (error) {
     console.error("Quiz cache write failed:", error);
   }
 }
 
 async function getListVersion(namespace: "public" | "mine"): Promise<number> {
-  if (!redis.isReady) return 1;
+  if (redis.status !== "ready") return 1;
 
   try {
     const version = await redis.get(`quiz:${namespace}:list:version`);
@@ -88,13 +91,13 @@ export async function setMineQuizDetail(ownerId: string, id: string, value: unkn
 }
 
 export async function invalidateQuizCache(id: string, ownerId?: string): Promise<void> {
-  if (!redis.isReady) return;
+  if (redis.status !== "ready") return;
 
   try {
-    await redis.del([
+    await redis.del(
       `quiz:public:detail:${id}`,
       ...(ownerId ? [`quiz:mine:detail:${ownerId}:${id}`] : []),
-    ]);
+    );
     await redis.incr("quiz:public:list:version");
     await redis.incr("quiz:mine:list:version");
   } catch (error) {

@@ -15,9 +15,12 @@ export function getUserCacheKey(clerkUserId: string): string {
 }
 
 export const setUserInCache = async (cacheKey: string, userForCache: string) => {
-    return redis.set(cacheKey, userForCache, {
-        EX: redisConfig.USER_CACHE_TTL_SECONDS,
-    });
+    return redis.set(
+        cacheKey,
+        userForCache,
+        "EX",
+        redisConfig.USER_CACHE_TTL_SECONDS,
+    );
 }
 
 export async function getUserByClerkId(clerkUserId: string): Promise<CachedUser | null> {

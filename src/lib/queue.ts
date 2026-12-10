@@ -4,16 +4,15 @@ import {
     type Job,
     type JobsOptions,
 } from "bullmq";
-import IORedis from "ioredis";
-import { env } from "@/config/env.js";
 import { redisConfig } from "@/config/redis.js";
+import { createRedisConnection } from "@/lib/redis.js";
 
 type QueueHandler = (data: unknown) => Promise<void> | void;
 
 const handlers = new Map<string, QueueHandler>();
 
 function createQueueConnection() {
-    return new IORedis(env.REDIS_URL, {
+    return createRedisConnection({
         maxRetriesPerRequest: null,
     });
 }

@@ -20,7 +20,6 @@ async function start() {
     console.log(`🟢 Redis connected`);
     console.log(`📬 BullMQ worker ready`);
     console.log(`Authentication : ${devConfig.skipAuth ? "SKIPPED (DEV)" : "ENABLED"}`)
-
   });
 
 
@@ -41,10 +40,10 @@ async function start() {
       console.log("🔌 Socket.IO closed");
 
       // Close Redis safely
-      if (redis.isReady) {
+      if (redis.status === "ready") {
         await redis.quit();
-      } else if (redis.isOpen) {
-        await redis.disconnect();
+      } else if (redis.status !== "end" && redis.status !== "close") {
+        redis.disconnect();
       }
 
       console.log("🔴 Redis disconnected");
@@ -81,8 +80,8 @@ start().catch(async (error: unknown) => {
 
   await closeQueue();
 
-  if (redis.isOpen) {
-    await redis.disconnect();
+  if (redis.status !== "end" && redis.status !== "close") {
+    redis.disconnect();
   }
 
   process.exitCode = 1;

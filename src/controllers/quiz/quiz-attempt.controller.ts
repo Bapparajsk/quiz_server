@@ -35,7 +35,7 @@ function isSerializationConflict(error: unknown): boolean {
 
 export const startQuizAttempt: RequestHandler = async (req, res) => {
   const quizId = getParam(req.params.id);
-  if (!redis.isReady) {
+  if (redis.status !== "ready") {
     throw new AppError("Quiz attempt storage is unavailable", 503);
   }
 
@@ -78,9 +78,14 @@ export const startQuizAttempt: RequestHandler = async (req, res) => {
   }
 
   const attemptId = randomUUID();
+  const durationSeconds = quiz.duration * 60;
+
   const startedAt = new Date();
-  const expiresAt = new Date(startedAt.getTime() + quiz.duration * 60 * 1000);
-  const ttlSeconds = (quiz.duration * 60) + redisConfig.QUIZ_EXTRA_TTL_SECONDS;
+  const expiresAt = new Date(
+    startedAt.getTime() + durationSeconds * 1000
+  );
+
+  const ttlSeconds = durationSeconds + redisConfig.QUIZ_EXTRA_TTL_SECONDS;
 
   await storeAttemptSession(
     attemptId,
@@ -157,7 +162,7 @@ export const submitQuizAnswer: RequestHandler = async (req, res) => {
   const ttlSeconds = Math.max(
     1,
     Math.ceil((new Date(session.expiresAt).getTime() - Date.now()) / 1000)
-      + redisConfig.QUIZ_EXTRA_TTL_SECONDS,
+    + redisConfig.QUIZ_EXTRA_TTL_SECONDS,
   );
   const recordResult = await recordAttemptAnswer(attemptId, answer, ttlSeconds);
   if (recordResult === "duplicate") {
@@ -238,17 +243,17 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
       completedAt: new Date(),
       ...(answers.length > 0
         ? {
-            answers: {
-              create: answers.map((answer) => ({
-                question_id: answer.questionId,
-                is_correct: answer.isCorrect,
-                points_awarded: answer.pointsAwarded,
-                selected_options: {
-                  create: answer.selectedOptionIds.map((optionId) => ({ option_id: optionId })),
-                },
-              })),
-            },
-          }
+          answers: {
+            create: answers.map((answer) => ({
+              question_id: answer.questionId,
+              is_correct: answer.isCorrect,
+              points_awarded: answer.pointsAwarded,
+              selected_options: {
+                create: answer.selectedOptionIds.map((optionId) => ({ option_id: optionId })),
+              },
+            })),
+          },
+        }
         : {}),
     };
 
