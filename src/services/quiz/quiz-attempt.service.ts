@@ -140,6 +140,7 @@ export async function recordAttemptAnswer(
   attemptId: string,
   answer: AttemptAnswer,
   ttlSeconds: number,
+  expirationGraceMs: number,
 ): Promise<"recorded" | "duplicate" | "inactive" | "expired"> {
   const result = await redis.eval(
     `
@@ -147,7 +148,7 @@ export async function recordAttemptAnswer(
         return -1
       end
       local expiresAt = tonumber(redis.call("HGET", KEYS[1], "expiresAtEpochMs"))
-      if expiresAt and tonumber(ARGV[4]) >= expiresAt then
+      if expiresAt and tonumber(ARGV[4]) >= expiresAt + tonumber(ARGV[5]) then
         redis.call("HSET", KEYS[1], "status", "EXPIRED")
         return -2
       end
@@ -164,6 +165,7 @@ export async function recordAttemptAnswer(
     JSON.stringify(answer),
     String(ttlSeconds),
     String(Date.now()),
+    String(expirationGraceMs),
   );
 
   if (result === 1) return "recorded";

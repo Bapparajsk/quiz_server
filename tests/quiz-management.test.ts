@@ -142,15 +142,16 @@ test("quiz explorer progress tracks weighted accuracy, XP, and level thresholds"
 
 test("weekly activity includes the current local day and six prior days", () => {
   const now = new Date("2026-12-10T20:00:00.000Z");
-  const range = getWeeklyActivityRange(now);
+  const timezone = "Asia/Kolkata";
+  const range = getWeeklyActivityRange(timezone, now);
 
-  assert.equal(getLocalDate(now), "2026-12-11");
+  assert.equal(getLocalDate(timezone, now), "2026-12-11");
   assert.equal(range.start.toISOString(), "2026-12-04T18:30:00.000Z");
   assert.equal(range.end.toISOString(), "2026-12-11T18:30:00.000Z");
   assert.deepEqual(buildWeeklyQuizActivity([
     { startedAt: new Date("2026-12-05T02:00:00.000Z") },
     { startedAt: new Date("2026-12-05T08:00:00.000Z") },
-  ], now), [
+  ], timezone, now), [
     { date: "2026-12-11", count: 0 },
     { date: "2026-12-10", count: 0 },
     { date: "2026-12-09", count: 0 },

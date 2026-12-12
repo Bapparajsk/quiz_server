@@ -36,6 +36,11 @@ function isSerializationConflict(error: unknown): boolean {
     && error.code === "P2034";
 }
 
+function isAttemptExpired(expiresAt: string): boolean {
+  const expirationGraceMs = redisConfig.QUIZ_EXPIRATION_GRACE_SECONDS * 1000;
+  return Date.now() >= new Date(expiresAt).getTime() + expirationGraceMs;
+}
+
 export const startQuizAttempt: RequestHandler = async (req, res) => {
   const quizId = getParam(req.params.id);
   if (redis.status !== "ready") {
@@ -136,7 +141,7 @@ export const submitQuizAnswer: RequestHandler = async (req, res) => {
   if (session.status === "FINISHING") {
     throw new AppError("Quiz attempt is being finalized", 409);
   }
-  if (session.status === "EXPIRED" || Date.now() >= new Date(session.expiresAt).getTime()) {
+  if (session.status === "EXPIRED" || isAttemptExpired(session.expiresAt)) {
     await markAttemptExpired(attemptId);
     throw new AppError("Quiz attempt has expired", 410);
   }
@@ -167,7 +172,12 @@ export const submitQuizAnswer: RequestHandler = async (req, res) => {
     Math.ceil((new Date(session.expiresAt).getTime() - Date.now()) / 1000)
     + redisConfig.QUIZ_EXTRA_TTL_SECONDS,
   );
-  const recordResult = await recordAttemptAnswer(attemptId, answer, ttlSeconds);
+  const recordResult = await recordAttemptAnswer(
+    attemptId,
+    answer,
+    ttlSeconds,
+    redisConfig.QUIZ_EXPIRATION_GRACE_SECONDS * 1000,
+  );
   if (recordResult === "duplicate") {
     throw new AppError("Question has already been answered", 409);
   }
@@ -228,7 +238,7 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
   try {
     const answers = await getAttemptAnswers(attemptId);
     const isExpired = session.status === "EXPIRED"
-      || Date.now() >= new Date(session.expiresAt).getTime();
+      || isAttemptExpired(session.expiresAt);
     const result = summarizeAttemptAnswers(
       answers,
       isExpired ? session.totalQuestions : undefined,

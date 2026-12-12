@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
 import { redisConfig } from "@/config/redis";
-import { getLocalDate, PROJECT_TIME_ZONE } from "@/utils/date";
+import { getLocalDate } from "@/utils/date";
 
 export type WeeklyQuizActivityDay = {
     date: string;
@@ -12,17 +12,21 @@ type QuizAttemptForActivity = {
     startedAt: Date;
 };
 
-function getWeeklyActivityCacheKey(internalUserId: string): string {
-    return `user:v1:${internalUserId}:weekly-activity:${getLocalDate()}`;
+function getWeeklyActivityCacheKey(
+    internalUserId: string,
+    timezone: string,
+): string {
+    return `user:v1:${internalUserId}:weekly-activity:${getLocalDate(timezone)}`;
 }
 
 async function getCachedWeeklyActivity(
     internalUserId: string,
+    timezone: string,
 ): Promise<WeeklyQuizActivityDay[] | null> {
     if (redis.status !== "ready") return null;
 
     try {
-        const cached = await redis.get(getWeeklyActivityCacheKey(internalUserId));
+        const cached = await redis.get(getWeeklyActivityCacheKey(internalUserId, timezone));
         return cached === null
             ? null
             : JSON.parse(cached) as WeeklyQuizActivityDay[];
@@ -34,13 +38,14 @@ async function getCachedWeeklyActivity(
 
 async function setCachedWeeklyActivity(
     internalUserId: string,
+    timezone: string,
     weeklyActivity: WeeklyQuizActivityDay[],
 ): Promise<void> {
     if (redis.status !== "ready") return;
 
     try {
         await redis.set(
-            getWeeklyActivityCacheKey(internalUserId),
+            getWeeklyActivityCacheKey(internalUserId, timezone),
             JSON.stringify(weeklyActivity),
             "EX",
             redisConfig.WEEKLY_ACTIVITY_CACHE_TTL_SECONDS,
@@ -54,18 +59,37 @@ export async function invalidateWeeklyActivityCache(internalUserId: string): Pro
     if (redis.status !== "ready") return;
 
     try {
-        await redis.del(getWeeklyActivityCacheKey(internalUserId));
+        const user = await prisma.user.findUnique({
+            where: { id: internalUserId },
+            select: { timezone: true },
+        });
+        if (!user) return;
+
+        await redis.del(getWeeklyActivityCacheKey(internalUserId, user.timezone));
     } catch (error) {
         console.error("Weekly activity cache invalidation failed:", error);
     }
 }
 
-export function getWeeklyActivityRange(now?: Date) {
-    const currentDay = getLocalDate(now, PROJECT_TIME_ZONE);
-    const start = new Date(`${currentDay}T00:00:00+05:30`);
+function getTimezoneOffset(timezone: string, date: Date): string {
+    const offset = new Intl.DateTimeFormat("en-US", {
+        timeZone: timezone,
+        timeZoneName: "longOffset",
+    }).formatToParts(date).find(part => part.type === "timeZoneName")?.value;
+
+    return offset === "GMT" ? "Z" : offset?.replace("GMT", "") ?? "Z";
+}
+
+export function getWeeklyActivityRange(
+    timezone: string,
+    now: Date = new Date(),
+) {
+    const currentDay = getLocalDate(timezone, now);
+    const offset = getTimezoneOffset(timezone, now);
+    const start = new Date(`${currentDay}T00:00:00${offset}`);
     start.setUTCDate(start.getUTCDate() - 6);
 
-    const end = new Date(`${currentDay}T00:00:00+05:30`);
+    const end = new Date(`${currentDay}T00:00:00${offset}`);
     end.setUTCDate(end.getUTCDate() + 1);
 
     return { start, end };
@@ -73,14 +97,15 @@ export function getWeeklyActivityRange(now?: Date) {
 
 export function buildWeeklyQuizActivity(
     attempts: QuizAttemptForActivity[],
-    now?: Date,
+    timezone: string,
+    now: Date = new Date(),
 ): WeeklyQuizActivityDay[] {
-    const currentDay = getLocalDate(now, PROJECT_TIME_ZONE);
+    const currentDay = getLocalDate(timezone, now);
     const currentDayDate = new Date(`${currentDay}T00:00:00Z`);
     const counts = new Map<string, number>();
 
     for (const attempt of attempts) {
-        const date = getLocalDate(attempt.startedAt, PROJECT_TIME_ZONE);
+        const date = getLocalDate(timezone, attempt.startedAt);
         counts.set(date, (counts.get(date) ?? 0) + 1);
     }
 
@@ -98,12 +123,13 @@ export function buildWeeklyQuizActivity(
 
 export async function getWeeklyQuizActivity(
     internalUserId: string,
+    timezone: string,
     now?: Date,
 ): Promise<WeeklyQuizActivityDay[]> {
-    const cached = await getCachedWeeklyActivity(internalUserId);
+    const cached = await getCachedWeeklyActivity(internalUserId, timezone);
     if (cached !== null) return cached;
 
-    const { start, end } = getWeeklyActivityRange(now);
+    const { start, end } = getWeeklyActivityRange(timezone, now);
 
     const attempts = await prisma.quizAttempt.findMany({
         where: {
@@ -119,7 +145,7 @@ export async function getWeeklyQuizActivity(
         },
     });
 
-    const weeklyActivity = buildWeeklyQuizActivity(attempts, now);
-    await setCachedWeeklyActivity(internalUserId, weeklyActivity);
+    const weeklyActivity = buildWeeklyQuizActivity(attempts, timezone, now);
+    await setCachedWeeklyActivity(internalUserId, timezone, weeklyActivity);
     return weeklyActivity;
 }

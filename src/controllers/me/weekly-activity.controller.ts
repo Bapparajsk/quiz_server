@@ -9,6 +9,6 @@ export const getWeeklyActivity: RequestHandler = async (req, res) => {
         throw new AppError("User profile not found", 404);
     }
 
-    const weeklyActivity = await getWeeklyQuizActivity(user.id);
+    const weeklyActivity = await getWeeklyQuizActivity(user.id, user.timezone);
     res.json({ weeklyActivity });
 };
