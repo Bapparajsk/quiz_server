@@ -6,6 +6,7 @@ import { redis } from "@/lib/redis.js";
 import { closeQueue, queueWorker } from "@/lib/queue.js";
 import { initializeWebSocket } from "@/lib/websocket.js";
 import { devConfig } from "@/config/dev.js";
+import "@/services/quiz/quiz-attempt-job.service.js";
 
 async function start() {
   await redis.connect();
