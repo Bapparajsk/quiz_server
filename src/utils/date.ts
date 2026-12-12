@@ -1,13 +1,16 @@
-export const PROJECT_TIME_ZONE = "Asia/Kolkata";
-
 export const getLocalDate = (
-    date?: Date,
-    timeZone = PROJECT_TIME_ZONE,
+    timezone: string,
+    date: Date = new Date()
 ): string => {
-    return new Intl.DateTimeFormat("en-CA", {
-        timeZone,
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: timezone,
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
-    }).format(date ?? new Date());
+    }).formatToParts(date);
+
+    const get = (type: string) =>
+        parts.find(part => part.type === type)?.value;
+
+    return `${get("year")}-${get("month")}-${get("day")}`;
 };
