@@ -1,12 +1,14 @@
 model UserAchievementStats {
-  id           String @id @default(cuid())
-  user_id      String @unique
+  id      String @id @default(cuid())
+  user_id String @unique
 
-  streak       Int @default(0)
-  rank         String?
-  achievements Int @default(0)
+  streak           Int       @default(0)
+  longestStreak    Int       @default(0)
+  lastActivityDate DateTime? @db.Date
+  rank             String?
+  achievements     Int       @default(0)
 
-  user User @relation( fields: [user_id], references: [id], onDelete: Cascade )
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

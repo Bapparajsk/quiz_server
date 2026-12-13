@@ -24,6 +24,9 @@ import {
   buildWeeklyQuizActivity,
   getWeeklyActivityRange,
 } from "@/services/user/user-weekly-activity.service";
+import {
+  calculateStreakUpdate,
+} from "@/services/user/user-streak.service";
 import { getLocalDate } from "@/utils/date";
 
 test("answer selection matches correct option orders independent of selection order", () => {
@@ -53,6 +56,7 @@ test("attempt summary totals answers when finishing a quiz", () => {
     accuracy: 50,
     answered: 2,
   });
+
   assert.deepEqual(summarizeAttemptAnswers([]), {
     score: 0,
     correct: 0,
@@ -74,6 +78,35 @@ test("attempt summary totals answers when finishing a quiz", () => {
     accuracy: (1 / 3) * 100,
     answered: 1,
   });
+});
+
+test("streak updates only for consecutive local activity days", () => {
+  const initial = {
+    streak: 4,
+    longestStreak: 4,
+    lastActivityDate: new Date("2026-12-12T00:00:00Z"),
+  };
+
+  assert.deepEqual(
+    calculateStreakUpdate(initial, new Date("2026-12-12T00:00:00Z")),
+    initial,
+  );
+  assert.deepEqual(
+    calculateStreakUpdate(initial, new Date("2026-12-13T00:00:00Z")),
+    {
+      streak: 5,
+      longestStreak: 5,
+      lastActivityDate: new Date("2026-12-13T00:00:00Z"),
+    },
+  );
+  assert.deepEqual(
+    calculateStreakUpdate(initial, new Date("2026-12-14T00:00:00Z")),
+    {
+      streak: 1,
+      longestStreak: 4,
+      lastActivityDate: new Date("2026-12-14T00:00:00Z"),
+    },
+  );
 });
 
 test("quiz explorer progress tracks weighted accuracy, XP, and level thresholds", () => {

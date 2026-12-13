@@ -205,7 +205,7 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
     throw new AppError("Quiz attempt is already being finalized", 409);
   }
 
-  const finalized = await finalizeQuizAttempt(attemptId);
+  const finalized = await finalizeQuizAttempt(attemptId, { updateStreak: true });
   if (finalized.status === "BUSY") {
     throw new AppError("Quiz attempt is already being finalized", 409);
   }

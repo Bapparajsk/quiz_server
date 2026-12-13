@@ -18,6 +18,7 @@ import {
   calculateQuizExplorerProgress,
   calculateQuizXP,
 } from "@/services/user/user-quiz-explorer.service";
+import { updateUserStreak } from "@/services/user/user-streak.service";
 
 export type FinalizeAttemptResult =
   | { status: "NOT_FOUND" }
@@ -40,6 +41,7 @@ function isAttemptExpired(session: AttemptSession): boolean {
 
 export async function finalizeQuizAttempt(
   attemptId: string,
+  options: { updateStreak?: boolean } = {},
 ): Promise<FinalizeAttemptResult> {
   const session = await getAttemptSession(attemptId);
   if (!session) {
@@ -118,6 +120,9 @@ export async function finalizeQuizAttempt(
           });
 
           if (existingAttempt) {
+            if (options.updateStreak) {
+              await updateUserStreak(tx, session.internalUserId);
+            }
             return {
               attempt: existingAttempt,
               answered: await tx.quizAnswer.count({ where: { attempt_id: attemptId } }),
@@ -176,6 +181,10 @@ export async function finalizeQuizAttempt(
             where: { user_id: session.internalUserId },
             data: progress,
           });
+
+          if (options.updateStreak) {
+            await updateUserStreak(tx, session.internalUserId);
+          }
 
           return { attempt, answered: result.answered };
         }, { isolationLevel: "Serializable" });
