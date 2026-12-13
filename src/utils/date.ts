@@ -14,3 +14,12 @@ export const getLocalDate = (
 
     return `${get("year")}-${get("month")}-${get("day")}`;
 };
+
+export const isValidTimezone = (timezone: string): boolean => {
+    try {
+        new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format();
+        return true;
+    } catch {
+        return false;
+    }
+};

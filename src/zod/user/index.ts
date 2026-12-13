@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ProfileAvatar } from "../../../prisma/generated/prisma/enums";
+import { isValidTimezone } from "@/utils/date";
 
 export const academicInformationSchema = z.object({
   degree: z.string().min(1),
@@ -43,6 +44,10 @@ export const updateUserSchema = z.object({
   avatar: z.nativeEnum(ProfileAvatar).optional(),
 
   description: z.string().max(1000).optional(),
+
+  timezone: z.string()
+    .refine(isValidTimezone, "Invalid timezone")
+    .optional(),
 
   academic_information: academicInformationSchema
     .partial()

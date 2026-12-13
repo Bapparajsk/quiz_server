@@ -28,6 +28,7 @@ import {
   calculateStreakUpdate,
 } from "@/services/user/user-streak.service";
 import { getLocalDate } from "@/utils/date";
+import { updateUserSchema } from "@/zod/user";
 
 test("answer selection matches correct option orders independent of selection order", () => {
   assert.equal(optionOrdersMatch([3, 1], [1, 3]), true);
@@ -193,6 +194,17 @@ test("weekly activity includes the current local day and six prior days", () => 
     { date: "2026-12-06", count: 0 },
     { date: "2026-12-05", count: 2 },
   ]);
+});
+
+test("profile updates accept only valid IANA timezones", () => {
+  assert.deepEqual(
+    updateUserSchema.parse({ timezone: "Asia/Kolkata" }),
+    { timezone: "Asia/Kolkata" },
+  );
+  assert.equal(
+    updateUserSchema.safeParse({ timezone: "Invalid/Timezone" }).success,
+    false,
+  );
 });
 
 test("answer submissions require unique selected option IDs", () => {
