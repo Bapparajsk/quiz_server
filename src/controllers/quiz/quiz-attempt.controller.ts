@@ -14,6 +14,7 @@ import {
   optionOrdersMatch,
   recordAttemptAnswer,
   storeAttemptSession,
+  type AttemptResult,
 } from "@/services/quiz/quiz-attempt.service";
 import {
   finalizeQuizAttempt,
@@ -22,6 +23,17 @@ import {
 function isAttemptExpired(expiresAt: string): boolean {
   const expirationGraceMs = redisConfig.QUIZ_EXPIRATION_GRACE_SECONDS * 1000;
   return Date.now() >= new Date(expiresAt).getTime() + expirationGraceMs;
+}
+
+function buildFinishQuizResponse(
+  attemptId: string,
+  result: AttemptResult,
+) {
+  return {
+    attemptId,
+    status: "COMPLETED",
+    ...result
+  };
 }
 
 export const startQuizAttempt: RequestHandler = async (req, res) => {
@@ -195,7 +207,7 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
   }
   if (session.status === "COMPLETED") {
     if (session.result) {
-      res.json({ attemptId, status: "COMPLETED", ...session.result });
+      res.json(buildFinishQuizResponse(attemptId, session.result));
       return;
     }
     throw new AppError("Quiz attempt has already been finalized", 409);
@@ -215,5 +227,5 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
   if (finalized.status === "NOT_FOUND") {
     throw new AppError("Quiz attempt not found", 404);
   }
-  res.json({ attemptId, status: "COMPLETED", ...finalized.result });
+  res.json(buildFinishQuizResponse(attemptId, finalized.result));
 };

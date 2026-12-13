@@ -56,6 +56,8 @@ test("attempt summary totals answers when finishing a quiz", () => {
     incorrect: 1,
     accuracy: 50,
     answered: 2,
+    totalQuestions: 2,
+    notAttempted: 0,
   });
 
   assert.deepEqual(summarizeAttemptAnswers([]), {
@@ -64,6 +66,8 @@ test("attempt summary totals answers when finishing a quiz", () => {
     incorrect: 0,
     accuracy: 0,
     answered: 0,
+    totalQuestions: 0,
+    notAttempted: 0,
   });
   assert.deepEqual(summarizeAttemptAnswers([
     {
@@ -75,9 +79,11 @@ test("attempt summary totals answers when finishing a quiz", () => {
   ], 3), {
     score: 2,
     correct: 1,
-    incorrect: 2,
+    incorrect: 0,
     accuracy: (1 / 3) * 100,
     answered: 1,
+    totalQuestions: 3,
+    notAttempted: 2,
   });
 });
 

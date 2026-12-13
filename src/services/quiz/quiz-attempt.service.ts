@@ -20,6 +20,8 @@ export type AttemptResult = {
   incorrect: number;
   accuracy: number;
   answered: number;
+  totalQuestions: number;
+  notAttempted: number;
 };
 
 export type AttemptSession = {
@@ -105,7 +107,7 @@ export async function getAttemptSession(attemptId: string): Promise<AttemptSessi
 
   const result = values.result === undefined
     ? undefined
-    : parseAttemptResult(values.result, attemptId);
+    : parseAttemptResult(values.result, attemptId, totalQuestions);
 
   return {
     quizId: values.quizId,
@@ -276,7 +278,9 @@ export function summarizeAttemptAnswers(
 ): AttemptResult {
   const correct = answers.filter((answer) => answer.isCorrect).length;
   const questionCount = totalQuestions ?? answers.length;
-  const incorrect = questionCount - correct;
+  const incorrect = answers.filter((answer) => !answer.isCorrect).length;
+  const answered = answers.length;
+  const notAttempted = Math.max(questionCount - answered, 0);
   const score = answers.reduce((total, answer) => total + answer.pointsAwarded, 0);
 
   return {
@@ -284,19 +288,54 @@ export function summarizeAttemptAnswers(
     correct,
     incorrect,
     accuracy: questionCount === 0 ? 0 : (correct / questionCount) * 100,
-    answered: answers.length,
+    answered,
+    totalQuestions: questionCount,
+    notAttempted,
   };
 }
 
-function parseAttemptResult(serialized: string, attemptId: string): AttemptResult {
+function parseAttemptResult(
+  serialized: string,
+  attemptId: string,
+  totalQuestions: number,
+): AttemptResult {
   const result: unknown = JSON.parse(serialized);
-  if (!isAttemptResult(result)) {
+  if (!isStoredAttemptResult(result)) {
     throw new Error(`Invalid result stored for attempt ${attemptId}`);
   }
-  return result;
+
+  if (isAttemptResult(result)) {
+    return result;
+  }
+
+  return {
+    score: result.score,
+    correct: result.correct,
+    incorrect: Math.max(result.answered - result.correct, 0),
+    accuracy: result.accuracy,
+    answered: result.answered,
+    totalQuestions,
+    notAttempted: Math.max(totalQuestions - result.answered, 0),
+  };
 }
 
 function isAttemptResult(value: unknown): value is AttemptResult {
+  return isStoredAttemptResult(value)
+    && "totalQuestions" in value
+    && Number.isInteger(value.totalQuestions)
+    && "notAttempted" in value
+    && Number.isInteger(value.notAttempted);
+}
+
+function isStoredAttemptResult(value: unknown): value is {
+  score: number;
+  correct: number;
+  incorrect: number;
+  accuracy: number;
+  answered: number;
+  totalQuestions?: unknown;
+  notAttempted?: unknown;
+} {
   if (typeof value !== "object" || value === null) {
     return false;
   }

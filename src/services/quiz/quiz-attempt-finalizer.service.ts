@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/prisma";
-import { redisConfig } from "@/config/redis";
 import {
   beginAttemptFinish,
   getAttemptAnswers,
@@ -8,7 +7,6 @@ import {
   restoreAttemptFinish,
   summarizeAttemptAnswers,
   type AttemptResult,
-  type AttemptSession,
 } from "@/services/quiz/quiz-attempt.service";
 import {
   invalidateUserCache,
@@ -31,12 +29,6 @@ function isSerializationConflict(error: unknown): boolean {
     && error !== null
     && "code" in error
     && error.code === "P2034";
-}
-
-function isAttemptExpired(session: AttemptSession): boolean {
-  const expirationGraceMs = redisConfig.QUIZ_EXPIRATION_GRACE_SECONDS * 1000;
-  return session.status === "EXPIRED"
-    || Date.now() >= new Date(session.expiresAt).getTime() + expirationGraceMs;
 }
 
 export async function finalizeQuizAttempt(
@@ -73,10 +65,7 @@ export async function finalizeQuizAttempt(
 
   try {
     const answers = await getAttemptAnswers(attemptId);
-    const result = summarizeAttemptAnswers(
-      answers,
-      isAttemptExpired(session) ? session.totalQuestions : undefined,
-    );
+    const result = summarizeAttemptAnswers(answers, session.totalQuestions);
     const createAttemptData = {
       id: attemptId,
       quiz_id: session.quizId,
@@ -199,9 +188,17 @@ export async function finalizeQuizAttempt(
     const finalResult = {
       score: persistedAttempt.attempt.score,
       correct: persistedAttempt.attempt.correct,
-      incorrect: persistedAttempt.attempt.incorrect,
+      incorrect: Math.max(
+        persistedAttempt.answered - persistedAttempt.attempt.correct,
+        0,
+      ),
       accuracy: persistedAttempt.attempt.accuracy,
       answered: persistedAttempt.answered,
+      totalQuestions: session.totalQuestions,
+      notAttempted: Math.max(
+        session.totalQuestions - persistedAttempt.answered,
+        0,
+      ),
     };
     await invalidateUserCache(session.clerkUserId);
     await invalidateWeeklyActivityCache(session.internalUserId);
