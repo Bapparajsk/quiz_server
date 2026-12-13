@@ -41,6 +41,10 @@ queue.on("error", (error) => {
     console.error("🚫 BullMQ queue error:", error);
 });
 
+queueWorker.on("completed", (job) => {
+    console.log(`✅ BullMQ job ${job?.name} completed`)
+})
+
 queueWorker.on("error", (error) => {
     console.error("🚫 BullMQ worker error:", error);
 });
