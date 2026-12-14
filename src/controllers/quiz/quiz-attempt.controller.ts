@@ -207,6 +207,10 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
   }
   if (session.status === "COMPLETED") {
     if (session.result) {
+      const { cancelAutoFinishQuizAttempt } = await import(
+        "@/services/quiz/quiz-attempt-job.service"
+      );
+      await cancelAutoFinishQuizAttempt(attemptId);
       res.json(buildFinishQuizResponse(attemptId, session.result));
       return;
     }
@@ -227,5 +231,9 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
   if (finalized.status === "NOT_FOUND") {
     throw new AppError("Quiz attempt not found", 404);
   }
+  const { cancelAutoFinishQuizAttempt } = await import(
+    "@/services/quiz/quiz-attempt-job.service"
+  );
+  await cancelAutoFinishQuizAttempt(attemptId);
   res.json(buildFinishQuizResponse(attemptId, finalized.result));
 };

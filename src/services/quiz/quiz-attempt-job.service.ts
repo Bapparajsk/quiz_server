@@ -1,5 +1,5 @@
 import { redisConfig } from "@/config/redis";
-import { enqueueJob, registerQueueHandler } from "@/lib/queue";
+import { enqueueJob, registerQueueHandler, removeJob } from "@/lib/queue";
 import { finalizeQuizAttempt } from "@/services/quiz/quiz-attempt-finalizer.service";
 
 const AUTO_FINISH_JOB_NAME = "quiz-attempt:auto-finish";
@@ -35,4 +35,8 @@ export function enqueueAutoFinishQuizAttempt(
       removeOnFail: false,
     },
   );
+}
+
+export function cancelAutoFinishQuizAttempt(attemptId: string): Promise<number> {
+  return removeJob(attemptId);
 }

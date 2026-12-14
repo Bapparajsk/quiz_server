@@ -68,6 +68,10 @@ export function enqueueJob<T>(
     return queue.add(name, data, options);
 }
 
+export function removeJob(jobId: string) {
+    return queue.remove(jobId);
+}
+
 export async function closeQueue() {
     try {
         await queueWorker.close();
