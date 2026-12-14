@@ -28,12 +28,7 @@ export function enqueueAutoFinishQuizAttempt(
     { attemptId },
     {
       jobId: attemptId,
-      delay: Math.max(
-        0,
-        expiresAt.getTime()
-          + redisConfig.QUIZ_EXPIRATION_GRACE_SECONDS * 1000
-          - Date.now(),
-      ),
+      delay: Math.max(0, expiresAt.getTime() + redisConfig.QUIZ_EXPIRATION_GRACE_SECONDS * 1000 - Date.now()),
       attempts: 3,
       backoff: { type: "exponential", delay: 1000 },
       removeOnComplete: true,
