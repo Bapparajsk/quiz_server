@@ -14,7 +14,7 @@ import {
   getMineQuizzes,
   publishQuiz,
   updateQuiz,
-} from "@/controllers/quiz";
+} from "@/controllers/admin";
 import { createSubjectSchema } from "@/zod/subject";
 import { createSubject, deleteSubject } from "@/controllers/admin";
 
