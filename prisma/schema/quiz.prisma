@@ -5,6 +5,7 @@ model Quiz {
     description String?
     difficulty  Difficulty @default(MEDIUM)
     icon        String?
+    subjects    String[]
 
     duration             Int // Minutes
     status               QuizStatus @default(DRAFT)

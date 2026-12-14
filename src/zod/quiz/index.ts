@@ -99,6 +99,7 @@ export const updateQuizSchema = z.object({
   chapter: z.string().trim().min(1).max(200).optional(),
   description: z.string().trim().max(2000).nullable().optional(),
   difficulty: z.nativeEnum(Difficulty).optional(),
+  subjects: z.array(z.string()).default([]),
   icon: z.string().trim().max(100).nullable().optional(),
   duration: z.coerce.number().int().positive().max(1440).optional(),
 }).strict().refine((data) => Object.keys(data).length > 0, {
