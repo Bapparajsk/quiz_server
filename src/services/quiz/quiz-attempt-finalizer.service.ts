@@ -10,6 +10,7 @@ import {
 } from "@/services/quiz/quiz-attempt.service";
 import {
   invalidateUserCache,
+  invalidateSubjectProgressCache,
   invalidateWeeklyActivityCache,
 } from "@/services/user";
 import {
@@ -202,6 +203,7 @@ export async function finalizeQuizAttempt(
     };
     await invalidateUserCache(session.clerkUserId);
     await invalidateWeeklyActivityCache(session.internalUserId);
+    await invalidateSubjectProgressCache(session.internalUserId);
     await markAttemptCompleted(attemptId, finalResult);
     return { status: "COMPLETED", result: finalResult };
   } catch (error) {

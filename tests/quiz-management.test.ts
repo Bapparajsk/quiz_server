@@ -27,6 +27,10 @@ import {
 import {
   calculateStreakUpdate,
 } from "@/services/user/user-streak.service";
+import {
+  getSubjectProgressCacheKey,
+  MAX_SUBJECT_PROGRESS,
+} from "@/services/user/user-subject-progress.service";
 import { getLocalDate } from "@/utils/date";
 import { updateUserSchema } from "@/zod/user";
 
@@ -202,6 +206,14 @@ test("weekly activity includes the current local day and six prior days", () => 
   ]);
 });
 
+test("subject progress uses the expected cache key and five-item limit", () => {
+  assert.equal(
+    getSubjectProgressCacheKey("user-123"),
+    "user:user-123:subject-progress",
+  );
+  assert.equal(MAX_SUBJECT_PROGRESS, 5);
+});
+
 test("profile updates accept only valid IANA timezones", () => {
   assert.deepEqual(
     updateUserSchema.parse({ timezone: "Asia/Kolkata" }),
@@ -228,6 +240,7 @@ test("accepts a valid nested quiz and rejects extra identity fields", () => {
   const valid = createQuizSchema.safeParse({
     title: "Data Structures",
     chapter: "Arrays",
+    subject_id: "subject-1",
     difficulty: "MEDIUM",
     duration: 30,
     questions: [{
@@ -244,9 +257,16 @@ test("accepts a valid nested quiz and rejects extra identity fields", () => {
   });
   assert.equal(valid.success, true);
 
+  assert.equal(createQuizSchema.safeParse({
+    title: "Data Structures",
+    chapter: "Arrays",
+    duration: 30,
+  }).success, false);
+
   const withClientOwner = createQuizSchema.safeParse({
     title: "Data Structures",
     chapter: "Arrays",
+    subject_id: "subject-1",
     duration: 30,
     created_by: "client-controlled-id",
   });
@@ -318,6 +338,9 @@ test("rejects invalid answer configurations and duplicate question orders", () =
 test("rejects published quiz fields and protected identity fields in updates", () => {
   assert.equal(updateQuizSchema.safeParse({
     title: "Updated",
+  }).success, true);
+  assert.equal(updateQuizSchema.safeParse({
+    subject_id: "subject-1",
   }).success, true);
   assert.equal(updateQuizSchema.safeParse({
     status: "PUBLISHED",

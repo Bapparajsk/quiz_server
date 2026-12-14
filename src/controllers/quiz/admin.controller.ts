@@ -17,11 +17,19 @@ import {
   setMineQuizDetail,
   setMineQuizList,
 } from "@/services/quiz/quiz-cache.service";
+import { invalidateAllSubjectProgressCaches } from "@/services/user";
 
 export const createQuiz: RequestHandler = async (req, res) => {
   const data: CreateQuizInput = req.body;
   const internalUserId = await getInternalUserId(req.userId);
   const { questions, ...quizData } = data;
+  const subject = await prisma.subject.findUnique({
+    where: { id: quizData.subject_id },
+    select: { id: true },
+  });
+  if (!subject) {
+    throw new AppError("Subject not found", 404);
+  }
 
   const questionOrders = questions.map((question, index) => question.order ?? index + 1);
   if (new Set(questionOrders).size !== questionOrders.length) {
@@ -157,6 +165,15 @@ export const updateQuiz: RequestHandler = async (req, res) => {
   const data: UpdateQuizInput = req.body;
   const id = getParam(req.params.id);
   const internalUserId = await getInternalUserId(req.userId);
+  if (data.subject_id !== undefined) {
+    const subject = await prisma.subject.findUnique({
+      where: { id: data.subject_id },
+      select: { id: true },
+    });
+    if (!subject) {
+      throw new AppError("Subject not found", 404);
+    }
+  }
   const result = await prisma.quiz.updateMany({
     where: { id, created_by: internalUserId, status: "DRAFT" },
     data: {
@@ -166,6 +183,7 @@ export const updateQuiz: RequestHandler = async (req, res) => {
       ...(data.difficulty !== undefined ? { difficulty: data.difficulty } : {}),
       ...(data.icon !== undefined ? { icon: data.icon } : {}),
       ...(data.duration !== undefined ? { duration: data.duration } : {}),
+      ...(data.subject_id !== undefined ? { subject_id: data.subject_id } : {}),
     },
   });
 
@@ -181,6 +199,7 @@ export const updateQuiz: RequestHandler = async (req, res) => {
   }
 
   await invalidateQuizCache(id, internalUserId);
+  await invalidateAllSubjectProgressCaches();
   res.json(await prisma.quiz.findUniqueOrThrow({ where: { id } }));
 };
 
@@ -189,6 +208,7 @@ export const deleteDraftQuiz: RequestHandler = async (req, res) => {
   const internalUserId = await getInternalUserId(req.userId);
   await deleteDraftQuizForOwner(id, internalUserId);
   await invalidateQuizCache(id, internalUserId);
+  await invalidateAllSubjectProgressCaches();
   res.status(204).send();
 };
 
@@ -197,6 +217,7 @@ export const publishQuiz: RequestHandler = async (req, res) => {
   const internalUserId = await getInternalUserId(req.userId);
   const quiz = await publishQuizForOwner(id, internalUserId);
   await invalidateQuizCache(id, internalUserId);
+  await invalidateAllSubjectProgressCaches();
   res.json(quiz);
 };
 
@@ -205,5 +226,6 @@ export const archiveQuiz: RequestHandler = async (req, res) => {
   const internalUserId = await getInternalUserId(req.userId);
   const quiz = await archiveQuizForOwner(id, internalUserId);
   await invalidateQuizCache(id, internalUserId);
+  await invalidateAllSubjectProgressCaches();
   res.json(quiz);
 };

@@ -7,8 +7,10 @@ coverage/
 *.log
 
 /generated/prisma
-/prisma/migrations
 /prisma/generated/prisma
+/prisma/migrations/*
+!/prisma/migrations/20261214210100_create_subject/
+!/prisma/migrations/20261214210200_require_subject/
 
 # ai agents
 .agents

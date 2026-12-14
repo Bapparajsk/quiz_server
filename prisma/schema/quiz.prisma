@@ -5,7 +5,9 @@ model Quiz {
     description String?
     difficulty  Difficulty @default(MEDIUM)
     icon        String?
-    subjects    String[]
+
+    subject_id String
+    subject    Subject @relation(fields: [subject_id], references: [id])
 
     duration             Int // Minutes
     status               QuizStatus @default(DRAFT)
@@ -21,6 +23,8 @@ model Quiz {
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
+
+    @@index([subject_id, status])
 }
 
 model QuizAttempt {
@@ -53,6 +57,7 @@ model QuizAttempt {
     createdAt DateTime @default(now())
 
     @@index([user_id, quiz_id])
+    @@index([user_id, status, quiz_id])
     @@index([room_id])
 }
 

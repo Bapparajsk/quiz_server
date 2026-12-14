@@ -76,6 +76,7 @@ export const createQuizSchema = z.object({
   description: z.string().trim().max(2000).optional(),
   difficulty: z.nativeEnum(Difficulty).optional(),
   icon: z.string().trim().max(100).optional(),
+  subject_id: z.string().trim().min(1),
   duration: z.coerce.number().int().positive().max(1440),
   randomize: z.boolean().default(false),
   show_correct_answers: z.boolean().default(true),
@@ -99,7 +100,7 @@ export const updateQuizSchema = z.object({
   chapter: z.string().trim().min(1).max(200).optional(),
   description: z.string().trim().max(2000).nullable().optional(),
   difficulty: z.nativeEnum(Difficulty).optional(),
-  subjects: z.array(z.string()).default([]),
+  subject_id: z.string().trim().min(1).optional(),
   icon: z.string().trim().max(100).nullable().optional(),
   duration: z.coerce.number().int().positive().max(1440).optional(),
 }).strict().refine((data) => Object.keys(data).length > 0, {
