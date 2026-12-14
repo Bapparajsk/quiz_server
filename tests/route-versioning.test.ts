@@ -44,9 +44,13 @@ test("exposes the me route under v1 only", async (t) => {
     };
     const versionedResponse = await fetch(`${baseUrl}/api/v1/admin/subjects`, request);
     const legacyResponse = await fetch(`${baseUrl}/api/admin/subjects`, request);
+    const adminQuizResponse = await fetch(`${baseUrl}/api/v1/admin/quizzes`, request);
+    const userQuizResponse = await fetch(`${baseUrl}/api/v1/quizzes`, request);
 
-    assert.equal(versionedResponse.status, 400);
+    assert.equal(versionedResponse.status, 401);
     assert.equal(legacyResponse.status, 404);
+    assert.equal(adminQuizResponse.status, 401);
+    assert.equal(userQuizResponse.status, 404);
   });
 
   t.after(async () => {

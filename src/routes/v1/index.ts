@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { adminRouter } from "@/routes/v1/admin/admin.routes.js";
+import { adminRouter } from "@/routes/v1/admin";
 import { meRouter } from "@/routes/v1/me/me.routes.js";
 import { quizzesRouter } from "@/routes/v1/quizzes/quizzes.routes.js";
 

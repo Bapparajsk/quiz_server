@@ -29,11 +29,18 @@ BullMQ uses `REDIS_URL` for a separate queue connection. Register a job handler 
 - `GET /api/v1/me/subject-progress` — returns up to five subjects with subject metadata, completed quiz counts, and progress percentages
 - `POST /api/v1/admin/subjects` — creates a subject from a name, slug, and optional icon/color metadata
 - `DELETE /api/v1/admin/subjects/:id` — deletes a subject that has no associated quizzes
+- `POST /api/v1/admin/quizzes` — creates an admin-owned quiz
+- `PATCH /api/v1/admin/quizzes/:id` — updates an admin-owned quiz
+- `POST /api/v1/admin/quizzes/:id/publish` — publishes an admin-owned quiz
+- `POST /api/v1/admin/quizzes/:id/archive` — archives an admin-owned quiz
+- `DELETE /api/v1/admin/quizzes/:id` — deletes an admin-owned draft quiz
 - `GET /api/me` — backward-compatible alias for `/api/v1/me`
 - `POST /api/v1/webhooks/clerk` — syncs Clerk user create, update, and delete events
 - Socket.IO — connect to `http://localhost:3000` with `path: "/ws"`; clients can emit `echo` and listen for the echoed `echo` event
 
 Clerk middleware is registered in `src/app.ts`, and `src/middleware/auth.middleware.ts` rejects unauthenticated REST requests with `401 Unauthorized` before they reach route handlers. The authenticated Clerk ID is available as `req.userId`. Use `validateBody(schema)` from `src/middleware/validate.ts` to validate JSON request bodies with Zod.
+
+Admin routes also use `src/middleware/admin.middleware.ts`, which reads the Clerk user's private metadata and returns `403 Forbidden` unless `privateMetadata.admin` is `"superadmin"`.
 
 REST paths are registered in `src/routes/index.ts`; versioned endpoints live under `src/routes/v1/`, and route modules connect paths to endpoint logic in `src/controllers/`. New API endpoints should be added under `/api/v1`. Define Zod schemas for routes that accept input, then validate them with `validateBody(schema)` from `src/middleware/validate.ts`. Current REST endpoints are GET-only and do not need input schemas.
 
