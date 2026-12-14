@@ -33,6 +33,7 @@ import {
 } from "@/services/user/user-subject-progress.service";
 import { getLocalDate } from "@/utils/date";
 import { updateUserSchema } from "@/zod/user";
+import { createSubjectSchema } from "@/zod/subject";
 
 test("answer selection matches correct option orders independent of selection order", () => {
   assert.equal(optionOrdersMatch([3, 1], [1, 3]), true);
@@ -234,6 +235,24 @@ test("answer submissions require unique selected option IDs", () => {
     questionId: "question-1",
     selectedOptionIds: ["option-1", "option-2"],
   }).success, true);
+});
+
+test("subject creation accepts valid metadata and rejects invalid slugs", () => {
+  assert.deepEqual(createSubjectSchema.parse({
+    name: "Mathematics",
+    slug: "mathematics",
+    icon: "calculator",
+    color: "#2563eb",
+  }), {
+    name: "Mathematics",
+    slug: "mathematics",
+    icon: "calculator",
+    color: "#2563eb",
+  });
+  assert.equal(createSubjectSchema.safeParse({
+    name: "Mathematics",
+    slug: "Mathematics",
+  }).success, false);
 });
 
 test("accepts a valid nested quiz and rejects extra identity fields", () => {
