@@ -13,6 +13,7 @@ model Quiz {
     status               QuizStatus @default(DRAFT)
     randomize            Boolean    @default(false)
     show_correct_answers Boolean    @default(true)
+    point                Int        @default(1)
 
     created_by String
     creator    User   @relation(fields: [created_by], references: [id])

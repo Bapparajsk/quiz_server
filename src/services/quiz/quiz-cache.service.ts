@@ -41,14 +41,23 @@ async function getListVersion(namespace: "public" | "mine"): Promise<number> {
   }
 }
 
-export async function getPublicQuizList(limit: number, cursor?: string): Promise<unknown | null> {
+export async function getPublicQuizList(
+  ownerId: string,
+  limit: number,
+  cursor?: string,
+): Promise<unknown | null> {
   const version = await getListVersion("public");
-  return getOrNull(`quiz:public:list:v${version}:${limit}:${cursor ?? "first"}`);
+  return getOrNull(`quiz:public:list:v${version}:${ownerId}:${limit}:${cursor ?? "first"}`);
 }
 
-export async function setPublicQuizList(limit: number, cursor: string | undefined, value: unknown): Promise<void> {
+export async function setPublicQuizList(
+  ownerId: string,
+  limit: number,
+  cursor: string | undefined,
+  value: unknown,
+): Promise<void> {
   const version = await getListVersion("public");
-  await set(`quiz:public:list:v${version}:${limit}:${cursor ?? "first"}`, value);
+  await set(`quiz:public:list:v${version}:${ownerId}:${limit}:${cursor ?? "first"}`, value);
 }
 
 export async function getMineQuizList(

@@ -5,13 +5,15 @@ import {
   getPublicQuizList,
   setPublicQuizList,
 } from "@/services/quiz/quiz-cache.service";
+import { getInternalUserId } from "@/controllers/quiz/quiz-controller.utils";
 
 export const getQuizzes: RequestHandler = async (req, res) => {
   const query = res.locals.validatedQuery as { limit: number; cursor?: string };
   const limitValue = query.limit;
   const cursor = decodeCursor(query.cursor);
+  const internalUserId = await getInternalUserId(req.userId);
 
-  const cached = await getPublicQuizList(limitValue, query.cursor);
+  const cached = await getPublicQuizList(internalUserId, limitValue, query.cursor);
   if (cached !== null) {
     res.json(cached);
     return;
@@ -40,6 +42,7 @@ export const getQuizzes: RequestHandler = async (req, res) => {
       duration: true,
       status: true,
       randomize: true,
+      point: true,
       show_correct_answers: true,
       subject: {
         omit: {
@@ -50,6 +53,14 @@ export const getQuizzes: RequestHandler = async (req, res) => {
       createdAt: true,
       updatedAt: true,
       _count: { select: { questions: true } },
+      attempts: {
+        where: {
+          user_id: internalUserId,
+          status: "COMPLETED",
+        },
+        select: { id: true },
+        take: 1,
+      },
     },
     orderBy: [
       { createdAt: "desc" },
@@ -62,7 +73,10 @@ export const getQuizzes: RequestHandler = async (req, res) => {
   const page = hasNext ? quizzes.slice(0, limitValue) : quizzes;
   const lastQuiz = page.at(-1);
   const response = {
-    data: page,
+    data: page.map(({ attempts, ...quiz }) => ({
+      ...quiz,
+      isCompleted: attempts.length > 0,
+    })),
     pagination: {
       limit: limitValue,
       hasNext,
@@ -72,6 +86,6 @@ export const getQuizzes: RequestHandler = async (req, res) => {
     },
   };
 
-  await setPublicQuizList(limitValue, query.cursor, response);
+  await setPublicQuizList(internalUserId, limitValue, query.cursor, response);
   res.json(response);
 };

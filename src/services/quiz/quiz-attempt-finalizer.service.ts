@@ -18,6 +18,7 @@ import {
   calculateQuizXP,
 } from "@/services/user/user-quiz-explorer.service";
 import { updateUserStreak } from "@/services/user/user-streak.service";
+import { invalidateQuizCache } from "@/services/quiz/quiz-cache.service";
 
 export type FinalizeAttemptResult =
   | { status: "NOT_FOUND" }
@@ -34,8 +35,9 @@ function isSerializationConflict(error: unknown): boolean {
 
 export async function finalizeQuizAttempt(
   attemptId: string,
-  options: { updateStreak?: boolean } = {},
+  options: { updateStreak?: boolean } = { updateStreak: true },
 ): Promise<FinalizeAttemptResult> {
+  const updateStreak = options.updateStreak !== false;
   const session = await getAttemptSession(attemptId);
   if (!session) {
     return { status: "NOT_FOUND" };
@@ -110,7 +112,7 @@ export async function finalizeQuizAttempt(
           });
 
           if (existingAttempt) {
-            if (options.updateStreak) {
+            if (updateStreak) {
               await updateUserStreak(tx, session.internalUserId);
             }
             return {
@@ -118,6 +120,15 @@ export async function finalizeQuizAttempt(
               answered: await tx.quizAnswer.count({ where: { attempt_id: attemptId } }),
             };
           }
+
+          const previousCompletedAttempt = await tx.quizAttempt.findFirst({
+            where: {
+              quiz_id: session.quizId,
+              user_id: session.internalUserId,
+              status: "COMPLETED",
+            },
+            select: { id: true },
+          });
 
           const attempt = await tx.quizAttempt.create({
             data: createAttemptData,
@@ -129,6 +140,13 @@ export async function finalizeQuizAttempt(
               accuracy: true,
             },
           });
+
+          if (previousCompletedAttempt) {
+            if (updateStreak) {
+              await updateUserStreak(tx, session.internalUserId);
+            }
+            return { attempt, answered: result.answered };
+          }
 
           const explorer = await tx.quizExplorer.upsert({
             where: { user_id: session.internalUserId },
@@ -172,7 +190,7 @@ export async function finalizeQuizAttempt(
             data: progress,
           });
 
-          if (options.updateStreak) {
+          if (updateStreak) {
             await updateUserStreak(tx, session.internalUserId);
           }
 
@@ -204,6 +222,7 @@ export async function finalizeQuizAttempt(
     await invalidateUserCache(session.clerkUserId);
     await invalidateWeeklyActivityCache(session.internalUserId);
     await invalidateSubjectProgressCache(session.internalUserId);
+    await invalidateQuizCache(session.quizId);
     await markAttemptCompleted(attemptId, finalResult);
     return { status: "COMPLETED", result: finalResult };
   } catch (error) {
