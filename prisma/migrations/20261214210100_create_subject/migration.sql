@@ -77,3 +77,6 @@ SET "subject_id" = (
     SELECT "id" FROM "Subject" WHERE "name" = 'Uncategorized'
 )
 WHERE "subject_id" IS NULL;
+
+-- Remove the legacy array now that every quiz has been assigned a Subject.
+ALTER TABLE "Quiz" DROP COLUMN "subjects";

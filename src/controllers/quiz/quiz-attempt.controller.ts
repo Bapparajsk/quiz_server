@@ -51,6 +51,12 @@ export const startQuizAttempt: RequestHandler = async (req, res) => {
       chapter: true,
       description: true,
       difficulty: true,
+      subject: {
+        omit: {
+          createdAt: true,
+          updatedAt: true,
+        },
+      },
       icon: true,
       duration: true,
       randomize: true,

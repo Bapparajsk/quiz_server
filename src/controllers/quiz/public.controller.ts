@@ -41,6 +41,12 @@ export const getQuizzes: RequestHandler = async (req, res) => {
       status: true,
       randomize: true,
       show_correct_answers: true,
+      subject: {
+        omit: {
+          createdAt: true,
+          updatedAt: true,
+        }
+      },
       createdAt: true,
       updatedAt: true,
       _count: { select: { questions: true } },
