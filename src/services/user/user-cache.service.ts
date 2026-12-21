@@ -36,8 +36,7 @@ export async function getUserByClerkId(clerkUserId: string): Promise<CachedUser 
         include: {
             quiz_explorer: true,
             academic_information: true,
-            college_information: true,
-            achievement_stats: true,
+            college_information: true
         },
     });
 

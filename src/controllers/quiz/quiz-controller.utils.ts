@@ -1,14 +1,14 @@
 import { AppError } from "@/utils/appError";
-import { getUserByClerkId } from "@/services/user/user-cache.service";
+import { getUserIdByClerkId } from "@/services/user/user-identity.service";
 
 export async function getInternalUserId(clerkUserId: string): Promise<string> {
-  const user = await getUserByClerkId(clerkUserId);
+  const userId = await getUserIdByClerkId(clerkUserId);
 
-  if (!user) {
+  if (!userId) {
     throw new AppError("User profile not found", 404);
   }
 
-  return user.id;
+  return userId;
 }
 
 export function getParam(value: string | string[] | undefined): string {

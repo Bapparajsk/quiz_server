@@ -1,10 +1,10 @@
 import type { RequestHandler } from "express";
-import { getUserByClerkId } from "@/services/user";
+import { getUserIdentityByClerkId } from "@/services/user";
 import { getWeeklyQuizActivity } from "@/services/user/user-weekly-activity.service";
 import { AppError } from "@/utils/appError";
 
 export const getWeeklyActivity: RequestHandler = async (req, res) => {
-    const user = await getUserByClerkId(req.userId);
+    const user = await getUserIdentityByClerkId(req.userId);
     if (!user) {
         throw new AppError("User profile not found", 404);
     }
