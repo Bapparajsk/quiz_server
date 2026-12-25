@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   createQuizSchema,
   publicQuizListQuerySchema,
+  quizHistoryQuerySchema,
   submitQuizAnswerSchema,
   updateQuizSchema,
 } from "@/zod/quiz";
@@ -432,6 +433,8 @@ test("validates pagination limits and cursor structure", () => {
   assert.equal(publicQuizListQuerySchema.safeParse({ limit: 101 }).success, false);
   assert.equal(publicQuizListQuerySchema.safeParse({ limit: 0 }).success, false);
   assert.equal(publicQuizListQuerySchema.safeParse({ status: "DRAFT" }).success, false);
+  assert.equal(quizHistoryQuerySchema.safeParse({ limit: "20" }).success, true);
+  assert.equal(quizHistoryQuerySchema.safeParse({ limit: 101 }).success, false);
 
   const cursor = encodeCursor(new Date("2026-11-21T00:00:00.000Z"), "quiz-1");
   assert.deepEqual(decodeCursor(cursor), {

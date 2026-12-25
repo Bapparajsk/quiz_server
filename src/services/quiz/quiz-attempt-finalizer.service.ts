@@ -104,6 +104,7 @@ export async function finalizeQuizAttempt(
             where: { id: attemptId },
             select: {
               status: true,
+              isFirstAttempt: true,
               score: true,
               correct: true,
               incorrect: true,
@@ -131,9 +132,13 @@ export async function finalizeQuizAttempt(
           });
 
           const attempt = await tx.quizAttempt.create({
-            data: createAttemptData,
+            data: {
+              ...createAttemptData,
+              isFirstAttempt: previousCompletedAttempt === null,
+            },
             select: {
               status: true,
+              isFirstAttempt: true,
               score: true,
               correct: true,
               incorrect: true,
@@ -218,6 +223,7 @@ export async function finalizeQuizAttempt(
         session.totalQuestions - persistedAttempt.answered,
         0,
       ),
+      isFirstAttempt: persistedAttempt.attempt.isFirstAttempt,
     };
     await invalidateUserCache(session.clerkUserId);
     await invalidateWeeklyActivityCache(session.internalUserId);

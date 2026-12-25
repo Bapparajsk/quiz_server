@@ -127,6 +127,13 @@ export const publicQuizListQuerySchema = z.object({
   cursor: z.string().base64url().optional(),
 }).strict();
 
+export const quizHistoryQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+  cursor: z.string().base64url().optional(),
+}).strict();
+
+export type QuizHistoryQuery = z.infer<typeof quizHistoryQuerySchema>;
+
 export const submitQuizAnswerSchema = z.object({
   questionId: z.string().min(1),
   selectedOptionIds: z.array(z.string().min(1)).min(1).max(20).refine(

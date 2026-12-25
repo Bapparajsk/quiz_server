@@ -22,6 +22,7 @@ export type AttemptResult = {
   answered: number;
   totalQuestions: number;
   notAttempted: number;
+  isFirstAttempt?: boolean;
 };
 
 export type AttemptSession = {

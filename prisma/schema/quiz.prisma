@@ -44,6 +44,7 @@ model QuizAttempt {
     room    QuizRoom? @relation(fields: [room_id], references: [id])
 
     status AttemptStatus @default(IN_PROGRESS)
+    isFirstAttempt Boolean @default(false)
 
     score     Float @default(0)
     accuracy  Float @default(0)
