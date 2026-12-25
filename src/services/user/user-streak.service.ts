@@ -7,6 +7,31 @@ export type UserStreakState = {
   lastActivityDate: Date | null;
 };
 
+export function calculateCurrentStreak(
+  state: UserStreakState,
+  currentDate: Date,
+): UserStreakState {
+  if (!state.lastActivityDate || state.streak === 0) {
+    return state;
+  }
+
+  const lastActivityDateString = state.lastActivityDate.toISOString().slice(0, 10);
+  const currentDateString = currentDate.toISOString().slice(0, 10);
+  const elapsedDays =
+    (Date.parse(`${currentDateString}T00:00:00Z`) -
+      Date.parse(`${lastActivityDateString}T00:00:00Z`)) /
+    86_400_000;
+
+  if (elapsedDays >= 2) {
+    return {
+      ...state,
+      streak: 0,
+    };
+  }
+
+  return state;
+}
+
 export function calculateStreakUpdate(
   state: UserStreakState,
   activityDate: Date,

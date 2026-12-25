@@ -25,6 +25,7 @@ import {
   getWeeklyActivityRange,
 } from "@/services/user/user-weekly-activity.service";
 import {
+  calculateCurrentStreak,
   calculateStreakUpdate,
 } from "@/services/user/user-streak.service";
 import {
@@ -118,6 +119,31 @@ test("streak updates only for consecutive local activity days", () => {
       longestStreak: 4,
       lastActivityDate: new Date("2026-12-14T00:00:00Z"),
     },
+  );
+});
+
+test("streak resets after a missed local activity day", () => {
+  const stale = {
+    streak: 4,
+    longestStreak: 4,
+    lastActivityDate: new Date("2026-12-12T00:00:00Z"),
+  };
+
+  assert.deepEqual(
+    calculateCurrentStreak(stale, new Date("2026-12-14T00:00:00Z")),
+    {
+      streak: 0,
+      longestStreak: 4,
+      lastActivityDate: new Date("2026-12-12T00:00:00Z"),
+    },
+  );
+
+  assert.equal(
+    calculateStreakUpdate(
+      stale,
+      new Date("2026-12-14T00:00:00Z"),
+    ).streak,
+    1,
   );
 });
 
