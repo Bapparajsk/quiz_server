@@ -21,6 +21,10 @@ app.use(compressionMiddleware);
 app.use("/api/v1/webhooks/clerk", clerkWebhookRouter);
 app.use(express.json());
 
+app.get("/health", (_req, res) => {
+    res.json({ name: "quiz-server", status: "ready" });
+});
+
 app.use(clerkMiddleware({
     publishableKey: env.CLERK_PUBLISHABLE_KEY,
     secretKey: env.CLERK_SECRET_KEY,
