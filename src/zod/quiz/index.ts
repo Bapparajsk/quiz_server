@@ -127,10 +127,6 @@ export const publicQuizListQuerySchema = z.object({
   cursor: z.string().base64url().optional(),
   subject_id: z.string().trim().min(1).optional(),
   difficulty: z.nativeEnum(Difficulty).optional(),
-  completed: z.union([
-    z.boolean(),
-    z.enum(["true", "false"]).transform((value) => value === "true"),
-  ]).optional(),
   completion_status: z.enum(["COMPLETED", "UNCOMPLETED"]).optional(),
 }).strict();
 

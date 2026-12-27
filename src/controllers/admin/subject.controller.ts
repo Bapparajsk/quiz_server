@@ -4,12 +4,14 @@ import { prisma } from "@/lib/prisma";
 import type { CreateSubjectInput } from "@/zod/subject";
 import { AppError } from "@/utils/appError";
 import { getParam } from "@/controllers/quiz/quiz-controller.utils";
+import { invalidateSubjectsCache } from "@/services/subject";
 
 export const createSubject: RequestHandler = async (req, res) => {
   const data: CreateSubjectInput = req.body;
 
   try {
     const subject = await prisma.subject.create({ data });
+    await invalidateSubjectsCache();
     res.status(201).json(subject);
   } catch (error) {
     if (
@@ -27,6 +29,7 @@ export const deleteSubject: RequestHandler = async (req, res) => {
 
   try {
     await prisma.subject.delete({ where: { id } });
+    await invalidateSubjectsCache();
     res.status(204).send();
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {

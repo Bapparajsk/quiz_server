@@ -7,6 +7,7 @@ import {
     getAchievementStatsForMe,
     updateMe,
     getQuizHistory,
+    getSubjectsForMe,
 } from "@/controllers/me";
 import { validateBody, validateQuery } from "@/middleware";
 import { updateUserSchema } from "@/zod/user";
@@ -19,4 +20,5 @@ meRouter.get("/activity/weekly", asyncHandler(getWeeklyActivity));
 meRouter.get("/subject-progress", asyncHandler(getSubjectProgressForMe));
 meRouter.get("/achievement-stats", asyncHandler(getAchievementStatsForMe));
 meRouter.get("/quiz-history", validateQuery(quizHistoryQuerySchema), asyncHandler(getQuizHistory));
+meRouter.get("/subjects", asyncHandler(getSubjectsForMe));
 meRouter.patch("/update", validateBody(updateUserSchema), asyncHandler(updateMe));

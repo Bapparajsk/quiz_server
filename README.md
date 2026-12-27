@@ -29,6 +29,7 @@ BullMQ uses `REDIS_URL` for a separate queue connection. Register a job handler 
 - `GET /api/v1/me/subject-progress` — returns up to five subjects with subject metadata, completed quiz counts, and progress percentages
 - `GET /api/v1/me/achievement-stats` — returns the authenticated user's achievement, streak, rank, and activity stats
 - `GET /api/v1/me/quiz-history` — returns completed quiz attempts using cursor-based pagination; each attempt includes `isFirstAttempt`
+- `GET /api/v1/me/subjects` — returns all subjects ordered by name
 - `POST /api/v1/admin/subjects` — creates a subject from a name, slug, and optional icon/color metadata
 - `DELETE /api/v1/admin/subjects/:id` — deletes a subject that has no associated quizzes
 - `POST /api/v1/admin/quizzes` — creates an admin-owned quiz
