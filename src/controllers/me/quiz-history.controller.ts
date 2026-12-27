@@ -46,6 +46,7 @@ export const getQuizHistory: RequestHandler = async (req, res) => {
           difficulty: true,
           icon: true,
           duration: true,
+          point: true,
           subject: {
             omit: {
               createdAt: true,
@@ -66,7 +67,8 @@ export const getQuizHistory: RequestHandler = async (req, res) => {
   const hasNext = attempts.length > query.limit;
   const page = hasNext ? attempts.slice(0, query.limit) : attempts;
   const lastAttempt = page.at(-1);
-  const response = {
+
+  res.json({
     data: page,
     pagination: {
       limit: query.limit,
@@ -75,7 +77,5 @@ export const getQuizHistory: RequestHandler = async (req, res) => {
         ? encodeCursor(lastAttempt.completedAt, lastAttempt.id)
         : null,
     },
-  };
-
-  res.json(response);
+  });
 };
