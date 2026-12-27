@@ -433,6 +433,20 @@ test("validates pagination limits and cursor structure", () => {
   assert.equal(publicQuizListQuerySchema.safeParse({ limit: 101 }).success, false);
   assert.equal(publicQuizListQuerySchema.safeParse({ limit: 0 }).success, false);
   assert.equal(publicQuizListQuerySchema.safeParse({ status: "DRAFT" }).success, false);
+  assert.equal(publicQuizListQuerySchema.safeParse({
+    subject_id: "subject-1",
+    difficulty: "HARD",
+    completed: "false",
+  }).success, true);
+  assert.equal(publicQuizListQuerySchema.safeParse({
+    completion_status: "UNCOMPLETED",
+  }).success, true);
+  assert.equal(publicQuizListQuerySchema.safeParse({
+    difficulty: "IMPOSSIBLE",
+  }).success, false);
+  assert.equal(publicQuizListQuerySchema.safeParse({
+    completed: "yes",
+  }).success, false);
   assert.equal(quizHistoryQuerySchema.safeParse({ limit: "20" }).success, true);
   assert.equal(quizHistoryQuerySchema.safeParse({ limit: 101 }).success, false);
 

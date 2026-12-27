@@ -6,14 +6,28 @@ import {
   setPublicQuizList,
 } from "@/services/quiz/quiz-cache.service";
 import { getInternalUserId } from "@/controllers/quiz/quiz-controller.utils";
+import type { PublicQuizListQuery } from "@/zod/quiz";
 
 export const getQuizzes: RequestHandler = async (req, res) => {
-  const query = res.locals.validatedQuery as { limit: number; cursor?: string };
+  const query = res.locals.validatedQuery as PublicQuizListQuery;
   const limitValue = query.limit;
   const cursor = decodeCursor(query.cursor);
   const internalUserId = await getInternalUserId(req.userId);
+  const completion = query.completed
+    ?? (query.completion_status === "COMPLETED"
+      ? true
+      : query.completion_status === "UNCOMPLETED"
+        ? false
+        : undefined);
 
-  const cached = await getPublicQuizList(internalUserId, limitValue, query.cursor);
+  const cached = await getPublicQuizList(
+    internalUserId,
+    limitValue,
+    query.cursor,
+    query.subject_id,
+    query.difficulty,
+    completion,
+  );
   if (cached !== null) {
     res.json(cached);
     return;
@@ -22,6 +36,24 @@ export const getQuizzes: RequestHandler = async (req, res) => {
   const quizzes = await prisma.quiz.findMany({
     where: {
       status: "PUBLISHED",
+      ...(query.subject_id ? { subject_id: query.subject_id } : {}),
+      ...(query.difficulty ? { difficulty: query.difficulty } : {}),
+      ...(completion === true ? {
+        attempts: {
+          some: {
+            user_id: internalUserId,
+            status: "COMPLETED",
+          },
+        },
+      } : {}),
+      ...(completion === false ? {
+        attempts: {
+          none: {
+            user_id: internalUserId,
+            status: "COMPLETED",
+          },
+        },
+      } : {}),
       ...(cursor ? {
         OR: [
           { createdAt: { lt: cursor.createdAt } },
@@ -86,6 +118,14 @@ export const getQuizzes: RequestHandler = async (req, res) => {
     },
   };
 
-  await setPublicQuizList(internalUserId, limitValue, query.cursor, response);
+  await setPublicQuizList(
+    internalUserId,
+    limitValue,
+    query.cursor,
+    response,
+    query.subject_id,
+    query.difficulty,
+    completion,
+  );
   res.json(response);
 };

@@ -45,9 +45,15 @@ export async function getPublicQuizList(
   ownerId: string,
   limit: number,
   cursor?: string,
+  subjectId?: string,
+  difficulty?: string,
+  completion?: boolean,
 ): Promise<unknown | null> {
   const version = await getListVersion("public");
-  return getOrNull(`quiz:public:list:v${version}:${ownerId}:${limit}:${cursor ?? "first"}`);
+  const subjectKey = subjectId ?? "all";
+  const difficultyKey = difficulty ?? "all";
+  const completionKey = completion === undefined ? "all" : completion ? "completed" : "uncompleted";
+  return getOrNull(`quiz:public:list:v${version}:${ownerId}:${subjectKey}:${difficultyKey}:${completionKey}:${limit}:${cursor ?? "first"}`);
 }
 
 export async function setPublicQuizList(
@@ -55,9 +61,15 @@ export async function setPublicQuizList(
   limit: number,
   cursor: string | undefined,
   value: unknown,
+  subjectId?: string,
+  difficulty?: string,
+  completion?: boolean,
 ): Promise<void> {
   const version = await getListVersion("public");
-  await set(`quiz:public:list:v${version}:${ownerId}:${limit}:${cursor ?? "first"}`, value);
+  const subjectKey = subjectId ?? "all";
+  const difficultyKey = difficulty ?? "all";
+  const completionKey = completion === undefined ? "all" : completion ? "completed" : "uncompleted";
+  await set(`quiz:public:list:v${version}:${ownerId}:${subjectKey}:${difficultyKey}:${completionKey}:${limit}:${cursor ?? "first"}`, value);
 }
 
 export async function getMineQuizList(
