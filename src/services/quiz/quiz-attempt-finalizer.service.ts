@@ -68,7 +68,11 @@ export async function finalizeQuizAttempt(
 
   try {
     const answers = await getAttemptAnswers(attemptId);
-    const result = summarizeAttemptAnswers(answers, session.totalQuestions);
+    const result = summarizeAttemptAnswers(
+      answers,
+      session.totalQuestions,
+      session.quizPoint,
+    );
     const createAttemptData = {
       id: attemptId,
       quiz_id: session.quizId,

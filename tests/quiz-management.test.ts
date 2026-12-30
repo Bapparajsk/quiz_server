@@ -94,6 +94,45 @@ test("attempt summary totals answers when finishing a quiz", () => {
   });
 });
 
+test("quiz score deducts one point for each wrong answer", () => {
+  assert.deepEqual(summarizeAttemptAnswers([
+    {
+      questionId: "question-1",
+      selectedOptionIds: ["option-1"],
+      isCorrect: true,
+      pointsAwarded: 1,
+    },
+    {
+      questionId: "question-2",
+      selectedOptionIds: ["option-2"],
+      isCorrect: false,
+      pointsAwarded: 0,
+    },
+  ], 2, 10), {
+    score: 9,
+    correct: 1,
+    incorrect: 1,
+    accuracy: 50,
+    answered: 2,
+    totalQuestions: 2,
+    notAttempted: 0,
+  });
+
+  assert.equal(createQuizSchema.safeParse({
+    title: "Quiz",
+    chapter: "Chapter",
+    subject_id: "subject-1",
+    duration: 10,
+    point: 10,
+  }).success, true);
+  assert.equal(updateQuizSchema.safeParse({
+    point: 10,
+    show_correct_answers: false,
+    randomize_quiz: true,
+    randomize_quiz_question: true,
+  }).success, true);
+});
+
 test("streak updates only for consecutive local activity days", () => {
   const initial = {
     streak: 4,
@@ -289,10 +328,11 @@ test("accepts a valid nested quiz and rejects extra identity fields", () => {
     subject_id: "subject-1",
     difficulty: "MEDIUM",
     duration: 30,
+    randomize_quiz: true,
+    randomize_quiz_question: true,
     questions: [{
       question: "What is an array?",
       type: "SINGLE_CHOICE",
-      points: 1,
       order: 1,
       correctOptionOrders: [1],
       options: [
@@ -317,6 +357,66 @@ test("accepts a valid nested quiz and rejects extra identity fields", () => {
     created_by: "client-controlled-id",
   });
   assert.equal(withClientOwner.success, false);
+});
+
+test("validates quiz randomization fields and rejects removed fields", () => {
+  const baseQuiz = {
+    title: "Quiz",
+    chapter: "Chapter",
+    subject_id: "subject-1",
+    duration: 10,
+  };
+
+  assert.equal(createQuizSchema.safeParse({
+    ...baseQuiz,
+    randomize_quiz: true,
+    randomize_quiz_question: false,
+  }).success, true);
+  assert.equal(createQuizSchema.safeParse({
+    ...baseQuiz,
+    randomize_quiz: "true",
+  }).success, false);
+  assert.equal(createQuizSchema.safeParse({
+    ...baseQuiz,
+    randomize_quiz_question: null,
+  }).success, false);
+  assert.equal(createQuizSchema.safeParse({
+    ...baseQuiz,
+    randomize: true,
+  }).success, false);
+  assert.equal(updateQuizSchema.safeParse({
+    randomize_quiz: true,
+    randomize_quiz_question: false,
+  }).success, true);
+  assert.equal(updateQuizSchema.safeParse({
+    randomize_quiz: "false",
+  }).success, false);
+  assert.equal(createQuizSchema.safeParse({
+    ...baseQuiz,
+    questions: [{
+      question: "Question",
+      order: 1,
+      points: 1,
+      correctOptionOrders: [1],
+      options: [
+        { text: "A", order: 1 },
+        { text: "B", order: 2 },
+      ],
+    }],
+  }).success, false);
+  assert.equal(createQuizSchema.safeParse({
+    ...baseQuiz,
+    questions: [{
+      question: "Question",
+      order: 1,
+      randomize: true,
+      correctOptionOrders: [1],
+      options: [
+        { text: "A", order: 1 },
+        { text: "B", order: 2 },
+      ],
+    }],
+  }).success, false);
 });
 
 test("rejects invalid answer configurations and duplicate question orders", () => {
@@ -418,7 +518,6 @@ test("rejects empty quizzes and invalid publishing content", () => {
       questions: [{
         question: "Invalid",
         type: "SINGLE_CHOICE",
-        points: 1,
         order: 1,
         correctOptionOrders: [1],
         options: [{ text: "Only", order: 1 }],

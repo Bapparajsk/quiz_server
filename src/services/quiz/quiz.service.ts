@@ -8,7 +8,6 @@ type QuizWithContent = {
   questions: Array<{
     question: string;
     type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "TRUE_FALSE";
-    points: number;
     order: number;
     correctOptionOrders: number[];
     options: Array<{
@@ -28,9 +27,6 @@ export function validateQuizForPublishing(quiz: QuizWithContent): void {
   for (const question of quiz.questions) {
     if (!question.question.trim()) {
       throw new AppError("Question text cannot be empty", 400);
-    }
-    if (!Number.isInteger(question.points) || question.points <= 0) {
-      throw new AppError("Question points must be a positive integer", 400);
     }
     if (!Number.isInteger(question.order) || question.order <= 0) {
       throw new AppError("Question ordering must contain positive integers", 400);

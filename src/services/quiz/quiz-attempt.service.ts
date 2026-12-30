@@ -2,7 +2,6 @@ import { redis } from "@/lib/redis";
 
 export type AttemptQuestion = {
   id: string;
-  points: number;
   correctOptionOrders: number[];
   options: Array<{ id: string; order: number }>;
 };
@@ -32,6 +31,7 @@ export type AttemptSession = {
   startedAt: string;
   expiresAt: string;
   showCorrectAnswers: boolean;
+  quizPoint: number;
   totalQuestions: number;
   status: "ACTIVE" | "EXPIRED" | "FINISHING" | "COMPLETED";
   result?: AttemptResult;
@@ -66,6 +66,7 @@ export async function storeAttemptSession(
     expiresAt: session.expiresAt,
     expiresAtEpochMs: String(new Date(session.expiresAt).getTime()),
     showCorrectAnswers: String(session.showCorrectAnswers),
+    quizPoint: String(session.quizPoint),
     totalQuestions: String(session.totalQuestions),
     status: "ACTIVE",
   };
@@ -87,6 +88,9 @@ export async function getAttemptSession(attemptId: string): Promise<AttemptSessi
 
   const status = values.status;
   const totalQuestions = Number(values.totalQuestions);
+  const quizPoint = values.quizPoint === undefined
+    ? 1
+    : Number(values.quizPoint);
   if (
     typeof values.quizId !== "string"
     || typeof values.clerkUserId !== "string"
@@ -94,6 +98,8 @@ export async function getAttemptSession(attemptId: string): Promise<AttemptSessi
     || typeof values.startedAt !== "string"
     || typeof values.expiresAt !== "string"
     || (values.showCorrectAnswers !== "true" && values.showCorrectAnswers !== "false")
+    || !Number.isInteger(quizPoint)
+    || quizPoint < 1
     || !Number.isInteger(totalQuestions)
     || totalQuestions < 1
     || (
@@ -117,6 +123,7 @@ export async function getAttemptSession(attemptId: string): Promise<AttemptSessi
     startedAt: values.startedAt,
     expiresAt: values.expiresAt,
     showCorrectAnswers: values.showCorrectAnswers === "true",
+    quizPoint,
     totalQuestions,
     status,
     ...(result ? { result } : {}),
@@ -276,13 +283,16 @@ export async function markAttemptCompleted(
 export function summarizeAttemptAnswers(
   answers: AttemptAnswer[],
   totalQuestions?: number,
+  quizPoint?: number,
 ): AttemptResult {
   const correct = answers.filter((answer) => answer.isCorrect).length;
   const questionCount = totalQuestions ?? answers.length;
   const incorrect = answers.filter((answer) => !answer.isCorrect).length;
   const answered = answers.length;
   const notAttempted = Math.max(questionCount - answered, 0);
-  const score = answers.reduce((total, answer) => total + answer.pointsAwarded, 0);
+  const score = quizPoint === undefined
+    ? answers.reduce((total, answer) => total + answer.pointsAwarded, 0)
+    : Math.max(0, quizPoint - incorrect);
 
   return {
     score,
@@ -354,7 +364,6 @@ function isAttemptQuestion(value: unknown): value is AttemptQuestion {
   }
 
   return "id" in value && typeof value.id === "string"
-    && "points" in value && typeof value.points === "number"
     && "correctOptionOrders" in value
     && Array.isArray(value.correctOptionOrders)
     && value.correctOptionOrders.every((order: unknown) => Number.isInteger(order))

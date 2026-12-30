@@ -11,8 +11,9 @@ model Quiz {
 
     duration             Int // Minutes
     status               QuizStatus @default(DRAFT)
-    randomize            Boolean    @default(false)
     show_correct_answers Boolean    @default(true)
+    randomize_quiz       Boolean    @default(false)
+    randomize_quiz_question Boolean @default(false)
     point                Int        @default(1)
 
     created_by String
@@ -78,7 +79,6 @@ model QuizRoom {
     password  String?
     max_users Int     @default(20)
 
-    random_questions       Boolean @default(false)
     random_options         Boolean @default(false)
     show_answer_after_each Boolean @default(false)
 

@@ -59,15 +59,15 @@ export const startQuizAttempt: RequestHandler = async (req, res) => {
       },
       icon: true,
       duration: true,
-      randomize: true,
+      point: true,
       show_correct_answers: true,
+      randomize_quiz: true,
+      randomize_quiz_question: true,
       questions: {
         select: {
           id: true,
           question: true,
           type: true,
-          points: true,
-          randomize: true,
           order: true,
           correctOptionOrders: true,
           options: {
@@ -105,11 +105,11 @@ export const startQuizAttempt: RequestHandler = async (req, res) => {
       startedAt: startedAt.toISOString(),
       expiresAt: expiresAt.toISOString(),
       showCorrectAnswers: quiz.show_correct_answers,
+      quizPoint: quiz.point,
       totalQuestions: quiz.questions.length,
     },
-    quiz.questions.map(({ id, points, correctOptionOrders, options }) => ({
+    quiz.questions.map(({ id, correctOptionOrders, options }) => ({
       id,
-      points,
       correctOptionOrders,
       options: options.map(({ id: optionId, order }) => ({ id: optionId, order })),
     })),
@@ -170,7 +170,7 @@ export const submitQuizAnswer: RequestHandler = async (req, res) => {
     questionId: question.id,
     selectedOptionIds: data.selectedOptionIds,
     isCorrect,
-    pointsAwarded: isCorrect ? question.points : 0,
+    pointsAwarded: isCorrect ? 1 : 0,
   };
   const ttlSeconds = Math.max(
     1,

@@ -72,7 +72,8 @@ export const getQuizzes: RequestHandler = async (req, res) => {
       icon: true,
       duration: true,
       status: true,
-      randomize: true,
+      randomize_quiz: true,
+      randomize_quiz_question: true,
       point: true,
       show_correct_answers: true,
       subject: {

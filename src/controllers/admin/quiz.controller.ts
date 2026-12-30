@@ -46,7 +46,6 @@ export const createQuiz: RequestHandler = async (req, res) => {
           question: question.question,
           type: question.type,
           explanation: question.explanation,
-          points: question.points,
           correctOptionOrders: question.correctOptionOrders,
           order: question.order ?? index + 1,
           options: {
@@ -105,7 +104,8 @@ export const getMineQuizzes: RequestHandler = async (req, res) => {
       attempts: true,
       difficulty: true,
       status: true,
-      randomize: true,
+      randomize_quiz: true,
+      randomize_quiz_question: true,
       show_correct_answers: true,
       createdAt: true,
     },
@@ -183,6 +183,10 @@ export const updateQuiz: RequestHandler = async (req, res) => {
       ...(data.difficulty !== undefined ? { difficulty: data.difficulty } : {}),
       ...(data.icon !== undefined ? { icon: data.icon } : {}),
       ...(data.duration !== undefined ? { duration: data.duration } : {}),
+      ...(data.point !== undefined ? { point: data.point } : {}),
+      ...(data.show_correct_answers !== undefined ? { show_correct_answers: data.show_correct_answers } : {}),
+      ...(data.randomize_quiz !== undefined ? { randomize_quiz: data.randomize_quiz } : {}),
+      ...(data.randomize_quiz_question !== undefined ? { randomize_quiz_question: data.randomize_quiz_question } : {}),
       ...(data.subject_id !== undefined ? { subject_id: data.subject_id } : {}),
     },
   });

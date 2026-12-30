@@ -14,10 +14,8 @@ const createQuestionSchema = z.object({
   question: z.string().trim().min(1).max(2000),
   type: z.nativeEnum(QuestionType).optional().default("SINGLE_CHOICE"),
   explanation: z.string().trim().max(2000).nullable().optional(),
-  points: z.coerce.number().int().positive().max(100).optional().default(1),
   order: z.coerce.number().int().positive().max(10000).optional(),
   correctOptionOrders: z.array(z.number()),
-  randomize: z.boolean().default(true),
   options: z.array(createQuestionOptionSchema).min(2).max(20),
 }).strict().superRefine((question, context) => {
 
@@ -78,8 +76,10 @@ export const createQuizSchema = z.object({
   icon: z.string().trim().max(100).optional(),
   subject_id: z.string().trim().min(1),
   duration: z.coerce.number().int().positive().max(1440),
-  randomize: z.boolean().default(false),
+  point: z.coerce.number().int().positive().max(100).optional().default(1),
   show_correct_answers: z.boolean().default(true),
+  randomize_quiz: z.boolean().default(false),
+  randomize_quiz_question: z.boolean().default(false),
   questions: z.array(createQuestionSchema).max(100).optional().default([]),
 }).strict().superRefine((quiz, context) => {
   const orders = quiz.questions
@@ -103,6 +103,10 @@ export const updateQuizSchema = z.object({
   subject_id: z.string().trim().min(1).optional(),
   icon: z.string().trim().max(100).nullable().optional(),
   duration: z.coerce.number().int().positive().max(1440).optional(),
+  point: z.coerce.number().int().positive().max(100).optional(),
+  show_correct_answers: z.boolean().optional(),
+  randomize_quiz: z.boolean().optional(),
+  randomize_quiz_question: z.boolean().optional(),
 }).strict().refine((data) => Object.keys(data).length > 0, {
   message: "Provide at least one quiz field to update",
 });
