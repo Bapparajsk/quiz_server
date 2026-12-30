@@ -11,11 +11,13 @@ import {
   startQuizAttempt,
   submitQuizAnswer,
 } from "@/controllers/quiz";
+import { getSubjects } from "@/controllers/quiz";
 
 export const quizzesRouter = Router();
 
 
 quizzesRouter.get("/", validateQuery(publicQuizListQuerySchema), asyncHandler(getQuizzes));
+quizzesRouter.get("/subjects", asyncHandler(getSubjects));
 
 quizzesRouter.post("/:id/start", asyncHandler(startQuizAttempt));
 quizzesRouter.post(

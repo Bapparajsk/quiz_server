@@ -28,5 +28,3 @@ export const getSubjects: RequestHandler = async (_req, res) => {
   await setSubjectsCache(subjects);
   res.json({ data: subjects });
 };
-
-export const getSubjectsForMe = getSubjects;
