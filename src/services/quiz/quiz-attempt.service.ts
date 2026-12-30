@@ -38,6 +38,14 @@ export type AttemptSession = {
   result?: AttemptResult;
 };
 
+export function isQuizAttemptExpired(
+  expiresAt: string,
+  expirationGraceMs: number,
+  nowMs: number = Date.now(),
+): boolean {
+  return nowMs >= new Date(expiresAt).getTime() + expirationGraceMs;
+}
+
 function sessionKey(attemptId: string): string {
   return `quiz:attempt:${attemptId}:session`;
 }
@@ -218,17 +226,25 @@ export async function markAttemptExpired(attemptId: string): Promise<void> {
 
 export async function beginAttemptFinish(
   attemptId: string,
-): Promise<"started" | "busy" | "completed" | "inactive"> {
+  expirationGraceMs: number = 0,
+): Promise<"started" | "busy" | "completed" | "expired" | "inactive"> {
   const result = await redis.eval(
     `
       local status = redis.call("HGET", KEYS[1], "status")
       if status == "COMPLETED" then return 2 end
+      if status == "EXPIRED" then return -2 end
       if status == "FINISHING" then
         local startedAt = tonumber(redis.call("HGET", KEYS[1], "finishStartedAt"))
         if startedAt and tonumber(ARGV[1]) - startedAt < 60000 then
           return 0
         end
         status = redis.call("HGET", KEYS[1], "finishPreviousStatus")
+      end
+      local expiresAt = tonumber(redis.call("HGET", KEYS[1], "expiresAtEpochMs"))
+      if status == "ACTIVE" and expiresAt
+        and tonumber(ARGV[1]) >= expiresAt + tonumber(ARGV[2]) then
+        redis.call("HSET", KEYS[1], "status", "EXPIRED")
+        return -2
       end
       if status ~= "ACTIVE" and status ~= "EXPIRED" then return -1 end
       redis.call(
@@ -243,11 +259,13 @@ export async function beginAttemptFinish(
     1,
     sessionKey(attemptId),
     String(Date.now()),
+    String(expirationGraceMs),
   );
 
   if (result === 1) return "started";
   if (result === 0) return "busy";
   if (result === 2) return "completed";
+  if (result === -2) return "expired";
   return "inactive";
 }
 

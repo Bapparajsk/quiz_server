@@ -5,12 +5,13 @@ import { redis } from "@/lib/redis";
 import { redisConfig } from "@/config/redis";
 import { AppError } from "@/utils/appError";
 import type { SubmitQuizAnswerInput } from "@/zod/quiz";
-import { getInternalUserId, getParam } from "@/controllers/quiz/quiz-controller.utils";
+import { getParam } from "@/controllers/quiz/quiz-controller.utils";
 import { getUserIdentityByClerkId } from "@/services/user";
 import {
   countAttemptAnswers,
   getAttemptQuestion,
   getAttemptSession,
+  isQuizAttemptExpired,
   markAttemptExpired,
   optionOrdersMatch,
   recordAttemptAnswer,
@@ -22,8 +23,10 @@ import {
 } from "@/services/quiz/quiz-attempt-finalizer.service";
 
 function isAttemptExpired(expiresAt: string): boolean {
-  const expirationGraceMs = redisConfig.QUIZ_EXPIRATION_GRACE_SECONDS * 1000;
-  return Date.now() >= new Date(expiresAt).getTime() + expirationGraceMs;
+  return isQuizAttemptExpired(
+    expiresAt,
+    redisConfig.QUIZ_EXPIRATION_GRACE_SECONDS * 1000,
+  );
 }
 
 function buildFinishQuizResponse(
@@ -239,6 +242,9 @@ export const finishQuizAttempt: RequestHandler = async (req, res) => {
   }
   if (finalized.status === "INACTIVE") {
     throw new AppError("Quiz attempt is no longer available", 409);
+  }
+  if (finalized.status === "EXPIRED") {
+    throw new AppError("Quiz attempt has expired", 410);
   }
   if (finalized.status === "NOT_FOUND") {
     throw new AppError("Quiz attempt not found", 404);

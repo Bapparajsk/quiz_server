@@ -19,11 +19,13 @@ import {
 } from "@/services/user/user-quiz-explorer.service";
 import { updateUserStreak } from "@/services/user/user-streak.service";
 import { invalidateQuizCache } from "@/services/quiz/quiz-cache.service";
+import { redisConfig } from "@/config/redis";
 
 export type FinalizeAttemptResult =
   | { status: "NOT_FOUND" }
   | { status: "BUSY" }
   | { status: "INACTIVE" }
+  | { status: "EXPIRED" }
   | { status: "COMPLETED"; result: AttemptResult };
 
 function isSerializationConflict(error: unknown): boolean {
@@ -57,14 +59,24 @@ export async function finalizeQuizAttempt(
   if (session.status === "FINISHING") {
     return { status: "BUSY" };
   }
+  if (session.status === "EXPIRED") {
+    return { status: "EXPIRED" };
+  }
 
   const originalStatus = session.status;
-  const finishState = await beginAttemptFinish(attemptId);
+  const finishState = await beginAttemptFinish(
+    attemptId,
+    // The finalizer shares the same grace window as answer submission.
+    redisConfig.QUIZ_EXPIRATION_GRACE_SECONDS * 1000,
+  );
   if (finishState === "busy") {
     return { status: "BUSY" };
   }
   if (finishState === "inactive") {
     return { status: "INACTIVE" };
+  }
+  if (finishState === "expired") {
+    return { status: "EXPIRED" };
   }
   if (finishState === "completed") {
     const finishedSession = await getAttemptSession(attemptId);

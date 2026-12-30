@@ -34,6 +34,20 @@ import {
   MAX_SUBJECT_PROGRESS,
 } from "@/services/user/user-subject-progress.service";
 import { buildUnattemptedQuizResult } from "@/services/quiz/quiz-attempt-finalizer.service";
+import { isQuizAttemptExpired } from "@/services/quiz/quiz-attempt.service";
+
+test("quiz attempt expires after duration plus configured grace period", () => {
+  const expiresAt = "2026-12-30T20:00:00.000Z";
+
+  assert.equal(
+    isQuizAttemptExpired(expiresAt, 50_000, Date.parse("2026-12-30T20:00:49.999Z")),
+    false,
+  );
+  assert.equal(
+    isQuizAttemptExpired(expiresAt, 50_000, Date.parse("2026-12-30T20:00:50.000Z")),
+    true,
+  );
+});
 
 test("finishing a quiz without answers does not mark it as an attempt", () => {
   const result = summarizeAttemptAnswers([], 5, 3);
