@@ -126,12 +126,10 @@ export async function getWeeklyQuizActivity(
     timezone: string,
     now?: Date,
 ): Promise<WeeklyQuizActivityDay[]> {
-    // const cached = await getCachedWeeklyActivity(internalUserId, timezone);
-    // if (cached !== null) return cached;
+    const cached = await getCachedWeeklyActivity(internalUserId, timezone);
+    if (cached !== null) return cached;
 
     const { start, end } = getWeeklyActivityRange(timezone, now);
-
-    console.time(`Fetching quiz attempts for weekly activity`);
 
     const attempts = await prisma.quizAttempt.findMany({
         where: {
@@ -147,13 +145,8 @@ export async function getWeeklyQuizActivity(
         },
     });
 
-    console.timeEnd(`Fetching quiz attempts for weekly activity`);
-
     const weeklyActivity = buildWeeklyQuizActivity(attempts, timezone, now);
 
-    console.time(`Caching weekly activity`);
-
     await setCachedWeeklyActivity(internalUserId, timezone, weeklyActivity);
-    console.timeEnd(`Caching weekly activity`);
     return weeklyActivity;
 }
