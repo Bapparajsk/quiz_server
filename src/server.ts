@@ -1,4 +1,3 @@
-
 import { createServer } from "node:http";
 import { app } from "@/app.js";
 import { env } from "@/config/env.js";
@@ -7,8 +6,12 @@ import { closeQueue, queueWorker } from "@/lib/queue.js";
 import { initializeWebSocket } from "@/lib/websocket.js";
 import { devConfig } from "@/config/dev.js";
 import "@/services/quiz/quiz-attempt-job.service.js";
+import { prisma } from "./lib/prisma";
 
 async function start() {
+  await prisma.$connect();
+  await prisma.$queryRaw`SELECT 1`;
+
   await redis.connect();
   await queueWorker.waitUntilReady();
 
@@ -20,9 +23,10 @@ async function start() {
     console.log(`🔌 Socket.IO listening on /ws`);
     console.log(`🟢 Redis connected`);
     console.log(`📬 BullMQ worker ready`);
-    console.log(`Authentication : ${devConfig.skipAuth ? "SKIPPED (DEV)" : "ENABLED"}`)
+    console.log(
+      `Authentication : ${devConfig.skipAuth ? "SKIPPED (DEV)" : "ENABLED"}`,
+    );
   });
-
 
   let isShuttingDown = false;
 
@@ -60,8 +64,8 @@ async function start() {
         `Uptime      : ${(uptime / 60).toFixed(2)} minutes`,
         `CPU User    : ${(cpu.user / 1000).toFixed(2)} ms`,
         `CPU System  : ${(cpu.system / 1000).toFixed(2)} ms`,
-        "====================================="
-      ]
+        "=====================================",
+      ];
 
       console.log(systemInfo.join("\n"));
 

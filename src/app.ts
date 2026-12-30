@@ -1,11 +1,11 @@
-import express from "express";
+import express, { RequestHandler } from "express";
 import cors from "cors";
 import { clerkMiddleware } from "@clerk/express";
 import {
-    requestLogger,
-    errorMiddleware,
-    authMiddleware,
-    compressionMiddleware,
+  requestLogger,
+  errorMiddleware,
+  authMiddleware,
+  compressionMiddleware,
 } from "@/middleware/index.js";
 import { routes } from "@/routes/index.js";
 import { env } from "@/config/env.js";
@@ -22,13 +22,17 @@ app.use("/api/v1/webhooks/clerk", clerkWebhookRouter);
 app.use(express.json());
 
 app.get("/health", (_req, res) => {
-    res.json({ name: "quiz-server", status: "ready" });
+  res.json({ name: "quiz-server", status: "ready" });
 });
 
-app.use(clerkMiddleware({
+app.use(
+  clerkMiddleware({
     publishableKey: env.CLERK_PUBLISHABLE_KEY,
     secretKey: env.CLERK_SECRET_KEY,
-}));
+    jwtKey: env.CLERK_JWT_KEY,
+  }),
+);
+
 app.use(authMiddleware);
 
 app.use(routes);
