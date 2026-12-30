@@ -18,12 +18,18 @@ export const setUserInCache = async (
     cacheKey: string,
     userForCache: string,
 ) => {
-    return redis.set(
-        cacheKey,
-        userForCache,
-        "EX",
-        redisConfig.USER_CACHE_TTL_SECONDS,
-    );
+    if (redis.status !== "ready") return;
+
+    try {
+        await redis.set(
+            cacheKey,
+            userForCache,
+            "EX",
+            redisConfig.USER_CACHE_TTL_SECONDS,
+        );
+    } catch (error) {
+        console.error("User cache write failed:", error);
+    }
 };
 
 export async function getUserByClerkId(
@@ -31,10 +37,15 @@ export async function getUserByClerkId(
 ): Promise<CachedUser | null> {
     const cacheKey = getUserCacheKey(clerkUserId);
 
-    const cachedUser = await redis.get(cacheKey);
-
-    if (cachedUser !== null) {
-        return JSON.parse(cachedUser) as CachedUser;
+    if (redis.status === "ready") {
+        try {
+            const cachedUser = await redis.get(cacheKey);
+            if (cachedUser !== null) {
+                return JSON.parse(cachedUser) as CachedUser;
+            }
+        } catch (error) {
+            console.error("User cache read failed:", error);
+        }
     }
 
     const user = await prisma.user.findUnique({
@@ -53,10 +64,7 @@ export async function getUserByClerkId(
     }
 
     if ("quiz_explorer" in user && user.quiz_explorer === null) {
-        await initQuizExplorer(user.id);
-        user.quiz_explorer = await prisma.quizExplorer.findUnique({
-            where: { user_id: user.id },
-        });
+        user.quiz_explorer = await initQuizExplorer(user.id);
     }
 
     const userForCache: CachedUser = {
@@ -74,8 +82,10 @@ export async function invalidateUserCache(clerkUserId: string): Promise<void> {
     if (redis.status !== "ready") return;
 
     try {
-        await redis.del(getUserCacheKey(clerkUserId));
-        await invalidateUserIdentityCache(clerkUserId);
+        await Promise.all([
+            redis.del(getUserCacheKey(clerkUserId)),
+            invalidateUserIdentityCache(clerkUserId),
+        ]);
     } catch (error) {
         console.error("User cache invalidation failed:", error);
     }

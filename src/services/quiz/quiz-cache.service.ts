@@ -3,6 +3,13 @@ import { redisConfig } from "@/config/redis";
 
 type CacheValue = unknown;
 
+const listVersions = new Map<
+  "public" | "mine",
+  { value: number; expiresAt: number }
+>();
+
+const LIST_VERSION_CACHE_MS = 5_000;
+
 async function getOrNull(key: string): Promise<CacheValue | null> {
   if (redis.status !== "ready") return null;
 
@@ -33,9 +40,18 @@ async function set(key: string, value: CacheValue, EX?: number | undefined): Pro
 async function getListVersion(namespace: "public" | "mine"): Promise<number> {
   if (redis.status !== "ready") return 1;
 
+  const now = Date.now();
+  const local = listVersions.get(namespace);
+  if (local && local.expiresAt > now) return local.value;
+
   try {
     const version = await redis.get(`quiz:${namespace}:list:version`);
-    return version ? Number(version) : 1;
+    const value = version ? Number(version) : 1;
+    listVersions.set(namespace, {
+      value,
+      expiresAt: now + LIST_VERSION_CACHE_MS,
+    });
+    return value;
   } catch {
     return 1;
   }
@@ -115,12 +131,16 @@ export async function invalidateQuizCache(id: string, ownerId?: string): Promise
   if (redis.status !== "ready") return;
 
   try {
-    await redis.del(
-      `quiz:public:detail:${id}`,
-      ...(ownerId ? [`quiz:mine:detail:${ownerId}:${id}`] : []),
-    );
-    await redis.incr("quiz:public:list:version");
-    await redis.incr("quiz:mine:list:version");
+    await redis.multi()
+      .del(
+        `quiz:public:detail:${id}`,
+        ...(ownerId ? [`quiz:mine:detail:${ownerId}:${id}`] : []),
+      )
+      .incr("quiz:public:list:version")
+      .incr("quiz:mine:list:version")
+      .exec();
+    listVersions.delete("public");
+    listVersions.delete("mine");
   } catch (error) {
     console.error("Quiz cache invalidation failed:", error);
   }

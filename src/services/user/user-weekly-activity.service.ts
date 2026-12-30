@@ -55,17 +55,24 @@ async function setCachedWeeklyActivity(
     }
 }
 
-export async function invalidateWeeklyActivityCache(internalUserId: string): Promise<void> {
+export async function invalidateWeeklyActivityCache(
+    internalUserId: string,
+    timezone?: string,
+): Promise<void> {
     if (redis.status !== "ready") return;
 
     try {
-        const user = await prisma.user.findUnique({
-            where: { id: internalUserId },
-            select: { timezone: true },
-        });
-        if (!user) return;
+        let resolvedTimezone = timezone;
+        if (!resolvedTimezone) {
+            const user = await prisma.user.findUnique({
+                where: { id: internalUserId },
+                select: { timezone: true },
+            });
+            if (!user) return;
+            resolvedTimezone = user.timezone;
+        }
 
-        await redis.del(getWeeklyActivityCacheKey(internalUserId, user.timezone));
+        await redis.del(getWeeklyActivityCacheKey(internalUserId, resolvedTimezone));
     } catch (error) {
         console.error("Weekly activity cache invalidation failed:", error);
     }

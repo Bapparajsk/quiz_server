@@ -6,6 +6,7 @@ import { redisConfig } from "@/config/redis";
 import { AppError } from "@/utils/appError";
 import type { SubmitQuizAnswerInput } from "@/zod/quiz";
 import { getInternalUserId, getParam } from "@/controllers/quiz/quiz-controller.utils";
+import { getUserIdentityByClerkId } from "@/services/user";
 import {
   countAttemptAnswers,
   getAttemptQuestion,
@@ -42,7 +43,11 @@ export const startQuizAttempt: RequestHandler = async (req, res) => {
     throw new AppError("Quiz attempt storage is unavailable", 503);
   }
 
-  const internalUserId = await getInternalUserId(req.userId);
+  const identity = await getUserIdentityByClerkId(req.userId);
+  if (!identity) {
+    throw new AppError("User profile not found", 404);
+  }
+  const internalUserId = identity.id;
   const quiz = await prisma.quiz.findFirst({
     where: { id: quizId, status: "PUBLISHED" },
     select: {
@@ -102,6 +107,7 @@ export const startQuizAttempt: RequestHandler = async (req, res) => {
       quizId: quiz.id,
       clerkUserId: req.userId,
       internalUserId,
+      timezone: identity.timezone,
       startedAt: startedAt.toISOString(),
       expiresAt: expiresAt.toISOString(),
       showCorrectAnswers: quiz.show_correct_answers,

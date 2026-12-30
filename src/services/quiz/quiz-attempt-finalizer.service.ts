@@ -169,15 +169,18 @@ export async function finalizeQuizAttempt(
               nextLevelXP: true,
             },
           });
-          const totalAnsweredQuestions = await tx.quizAnswer.count({
-            where: { attempt: { user_id: session.internalUserId } },
-          });
-          const totalCorrectAnswers = await tx.quizAnswer.count({
-            where: {
-              attempt: { user_id: session.internalUserId },
-              is_correct: true,
-            },
-          });
+          const [totalAnsweredQuestions, totalCorrectAnswers] =
+            await Promise.all([
+              tx.quizAnswer.count({
+                where: { attempt: { user_id: session.internalUserId } },
+              }),
+              tx.quizAnswer.count({
+                where: {
+                  attempt: { user_id: session.internalUserId },
+                  is_correct: true,
+                },
+              }),
+            ]);
 
           const xpAwarded = calculateQuizXP(
             result.score,
@@ -229,10 +232,12 @@ export async function finalizeQuizAttempt(
       ),
       isFirstAttempt: persistedAttempt.attempt.isFirstAttempt,
     };
-    await invalidateUserCache(session.clerkUserId);
-    await invalidateWeeklyActivityCache(session.internalUserId);
-    await invalidateSubjectProgressCache(session.internalUserId);
-    await invalidateQuizCache(session.quizId);
+    await Promise.all([
+      invalidateUserCache(session.clerkUserId),
+      invalidateWeeklyActivityCache(session.internalUserId, session.timezone),
+      invalidateSubjectProgressCache(session.internalUserId),
+      invalidateQuizCache(session.quizId),
+    ]);
     await markAttemptCompleted(attemptId, finalResult);
     return { status: "COMPLETED", result: finalResult };
   } catch (error) {

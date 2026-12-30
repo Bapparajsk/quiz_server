@@ -28,6 +28,7 @@ export type AttemptSession = {
   quizId: string;
   clerkUserId: string;
   internalUserId: string;
+  timezone?: string;
   startedAt: string;
   expiresAt: string;
   showCorrectAnswers: boolean;
@@ -62,6 +63,7 @@ export async function storeAttemptSession(
     quizId: session.quizId,
     clerkUserId: session.clerkUserId,
     internalUserId: session.internalUserId,
+    ...(session.timezone ? { timezone: session.timezone } : {}),
     startedAt: session.startedAt,
     expiresAt: session.expiresAt,
     expiresAtEpochMs: String(new Date(session.expiresAt).getTime()),
@@ -95,6 +97,7 @@ export async function getAttemptSession(attemptId: string): Promise<AttemptSessi
     typeof values.quizId !== "string"
     || typeof values.clerkUserId !== "string"
     || typeof values.internalUserId !== "string"
+    || (values.timezone !== undefined && typeof values.timezone !== "string")
     || typeof values.startedAt !== "string"
     || typeof values.expiresAt !== "string"
     || (values.showCorrectAnswers !== "true" && values.showCorrectAnswers !== "false")
@@ -120,6 +123,7 @@ export async function getAttemptSession(attemptId: string): Promise<AttemptSessi
     quizId: values.quizId,
     clerkUserId: values.clerkUserId,
     internalUserId: values.internalUserId,
+    ...(values.timezone ? { timezone: values.timezone } : {}),
     startedAt: values.startedAt,
     expiresAt: values.expiresAt,
     showCorrectAnswers: values.showCorrectAnswers === "true",

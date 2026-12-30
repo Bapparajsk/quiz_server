@@ -27,6 +27,8 @@ model Quiz {
     updatedAt DateTime @updatedAt
 
     @@index([subject_id, status])
+    @@index([status, createdAt, id])
+    @@index([created_by, status, createdAt, id])
 }
 
 model QuizAttempt {
@@ -61,6 +63,8 @@ model QuizAttempt {
 
     @@index([user_id, quiz_id])
     @@index([user_id, status, quiz_id])
+    @@index([user_id, status, completedAt, id])
+    @@index([quiz_id, user_id, status])
     @@index([room_id])
 }
 

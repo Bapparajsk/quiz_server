@@ -13,9 +13,15 @@ export const getQuizzes: RequestHandler = async (req, res) => {
   const limitValue = query.limit;
   const cursor = decodeCursor(query.cursor);
   const internalUserId = await getInternalUserId(req.userId);
-  const completion = (query.completion_status === "COMPLETED"
+  const completionStatus = query.completion_status
+    ?? (query.completed === true
+      ? "COMPLETED"
+      : query.completed === false
+        ? "UNCOMPLETED"
+        : undefined);
+  const completion = (completionStatus === "COMPLETED"
       ? true
-      : query.completion_status === "UNCOMPLETED"
+      : completionStatus === "UNCOMPLETED"
         ? false
         : undefined);
 

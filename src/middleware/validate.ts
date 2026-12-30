@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import type { ZodType } from "zod";
+import type { ZodType, ZodTypeDef } from "zod";
 
 export function validateBody<T>(schema: ZodType<T>): RequestHandler {
   return (req, res, next) => {
@@ -16,7 +16,9 @@ export function validateBody<T>(schema: ZodType<T>): RequestHandler {
   };
 }
 
-export function validateQuery<T>(schema: ZodType<T>): RequestHandler {
+export function validateQuery<T>(
+    schema: ZodType<T, ZodTypeDef, unknown>,
+): RequestHandler {
   return (req, res, next) => {
     const result = schema.safeParse(req.query);
     if (!result.success) {

@@ -132,6 +132,9 @@ export const publicQuizListQuerySchema = z.object({
   subject_id: z.string().trim().min(1).optional(),
   difficulty: z.nativeEnum(Difficulty).optional(),
   completion_status: z.enum(["COMPLETED", "UNCOMPLETED"]).optional(),
+  completed: z.enum(["true", "false"]).optional().transform((value) =>
+    value === undefined ? undefined : value === "true"
+  ),
 }).strict();
 
 export type PublicQuizListQuery = z.infer<typeof publicQuizListQuerySchema>;

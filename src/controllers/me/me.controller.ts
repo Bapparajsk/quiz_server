@@ -10,5 +10,5 @@ export const getMe: RequestHandler = async (req, res) => {
         throw new AppError("User profile not found", 404);
     }
 
-    res.send(JSON.stringify(user));
+    res.json(user);
 };

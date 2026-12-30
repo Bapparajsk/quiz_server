@@ -7,6 +7,8 @@ type CachedUserIdentity = {
     timezone: string;
 };
 
+const identityLookups = new Map<string, Promise<CachedUserIdentity | null>>();
+
 export function getUserIdentityCacheKey(clerkUserId: string): string {
     return `user:identity:v1:${clerkUserId}`;
 }
@@ -67,13 +69,21 @@ export async function getUserIdentityByClerkId(
     const cached = await getCachedUserIdentity(clerkUserId);
     if (cached !== undefined) return cached;
 
-    const identity = await prisma.user.findUnique({
+    const inFlight = identityLookups.get(clerkUserId);
+    if (inFlight) return inFlight;
+
+    const lookup = prisma.user.findUnique({
         where: { clerk_user_id: clerkUserId },
         select: { id: true, timezone: true },
+    }).then(async (identity) => {
+        await setCachedUserIdentity(clerkUserId, identity);
+        return identity;
+    }).finally(() => {
+        identityLookups.delete(clerkUserId);
     });
 
-    await setCachedUserIdentity(clerkUserId, identity);
-    return identity;
+    identityLookups.set(clerkUserId, lookup);
+    return lookup;
 }
 
 export async function userExistsByClerkId(clerkUserId: string): Promise<boolean> {
