@@ -33,6 +33,22 @@ import {
   getSubjectProgressCacheKey,
   MAX_SUBJECT_PROGRESS,
 } from "@/services/user/user-subject-progress.service";
+import { buildUnattemptedQuizResult } from "@/services/quiz/quiz-attempt-finalizer.service";
+
+test("finishing a quiz without answers does not mark it as an attempt", () => {
+  const result = summarizeAttemptAnswers([], 5, 3);
+
+  assert.deepEqual(buildUnattemptedQuizResult(result), {
+    score: 0,
+    correct: 0,
+    incorrect: 0,
+    accuracy: 0,
+    answered: 0,
+    totalQuestions: 5,
+    notAttempted: 5,
+    isFirstAttempt: false,
+  });
+});
 import { getLocalDate } from "@/utils/date";
 import { updateUserSchema } from "@/zod/user";
 import { createSubjectSchema } from "@/zod/subject";

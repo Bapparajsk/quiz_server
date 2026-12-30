@@ -294,7 +294,9 @@ export function summarizeAttemptAnswers(
   const incorrect = answers.filter((answer) => !answer.isCorrect).length;
   const answered = answers.length;
   const notAttempted = Math.max(questionCount - answered, 0);
-  const score = quizPoint === undefined
+  const score = answered === 0
+    ? 0
+    : quizPoint === undefined
     ? answers.reduce((total, answer) => total + answer.pointsAwarded, 0)
     : Math.max(0, quizPoint - incorrect);
 

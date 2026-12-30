@@ -33,6 +33,13 @@ function isSerializationConflict(error: unknown): boolean {
     && error.code === "P2034";
 }
 
+export function buildUnattemptedQuizResult(result: AttemptResult): AttemptResult {
+  return {
+    ...result,
+    isFirstAttempt: false,
+  };
+}
+
 export async function finalizeQuizAttempt(
   attemptId: string,
   options: { updateStreak?: boolean } = { updateStreak: true },
@@ -73,6 +80,13 @@ export async function finalizeQuizAttempt(
       session.totalQuestions,
       session.quizPoint,
     );
+
+    if (answers.length === 0) {
+      const finalResult = buildUnattemptedQuizResult(result);
+      await markAttemptCompleted(attemptId, finalResult);
+      return { status: "COMPLETED", result: finalResult };
+    }
+
     const createAttemptData = {
       id: attemptId,
       quiz_id: session.quizId,
@@ -117,9 +131,6 @@ export async function finalizeQuizAttempt(
           });
 
           if (existingAttempt) {
-            if (updateStreak) {
-              await updateUserStreak(tx, session.internalUserId);
-            }
             return {
               attempt: existingAttempt,
               answered: await tx.quizAnswer.count({ where: { attempt_id: attemptId } }),
