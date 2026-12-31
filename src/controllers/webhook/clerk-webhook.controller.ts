@@ -17,7 +17,6 @@ export const handleClerkWebhook: RequestHandler = async (req, res) => {
             signingSecret: env.CLERK_WEBHOOK_SIGNING_SECRET,
         });
     } catch (error) {
-        console.error("Clerk webhook verification failed:", error);
         res.status(400).json({ error: "Invalid webhook signature" });
         return;
     }
