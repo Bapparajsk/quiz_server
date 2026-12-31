@@ -72,10 +72,7 @@ export async function getUserIdentityByClerkId(
     const inFlight = identityLookups.get(clerkUserId);
     if (inFlight) return inFlight;
 
-    const lookup = prisma.user.findUnique({
-        where: { clerk_user_id: clerkUserId },
-        select: { id: true, timezone: true },
-    }).then(async (identity) => {
+    const lookup = resolveUserIdentityByClerkId(clerkUserId).then(async (identity) => {
         await setCachedUserIdentity(clerkUserId, identity);
         return identity;
     }).finally(() => {
@@ -89,4 +86,33 @@ export async function getUserIdentityByClerkId(
 export async function userExistsByClerkId(clerkUserId: string): Promise<boolean> {
     const identity = await getUserIdentityByClerkId(clerkUserId);
     return identity !== null;
+}
+
+export async function resolveUserIdByClerkId(
+    clerkUserId: string,
+): Promise<string | null> {
+    const identity = await getUserIdentityByClerkId(clerkUserId);
+    return identity?.id ?? null;
+}
+
+async function resolveUserIdentityByClerkId(
+    clerkUserId: string,
+): Promise<CachedUserIdentity | null> {
+    const identity = await prisma.clerkIdentity.findUnique({
+        where: { clerk_user_id: clerkUserId },
+        select: {
+            user: {
+                select: { id: true, timezone: true },
+            },
+        },
+    });
+
+    if (identity) {
+        return { id: identity.user.id, timezone: identity.user.timezone };
+    }
+
+    return prisma.user.findUnique({
+        where: { clerk_user_id: clerkUserId },
+        select: { id: true, timezone: true },
+    });
 }

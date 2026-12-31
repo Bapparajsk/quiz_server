@@ -2,6 +2,7 @@ model User {
   id            String        @id @default(cuid())
   avatar        ProfileAvatar @default(bear)
   clerk_user_id String        @unique
+  email         String?       @unique
   status        UserStatus    @default(Average)
   description   String?       @db.VarChar(1000)
 
@@ -13,9 +14,19 @@ model User {
   college_information  CollegeInformation?
   achievement_stats    UserAchievementStats?
   quiz_explorer        QuizExplorer?
+  clerk_identities     ClerkIdentity[]
 
   created_quizzes     Quiz[]
   quiz_attempts       QuizAttempt[]
   hosted_rooms        QuizRoom[]        @relation("RoomHost")
   room_participations RoomParticipant[]
+}
+
+model ClerkIdentity {
+  clerk_user_id String   @id
+  user_id       String
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
 }

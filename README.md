@@ -57,6 +57,8 @@ Throw `AppError` from `src/utils/appError.ts` to return a specific 4xx response.
 
 Configure the Clerk webhook endpoint with the URL `/api/v1/webhooks/clerk` and subscribe only to `user.created`, `user.updated`, and `user.deleted`. Copy that endpoint's signing secret into `CLERK_WEBHOOK_SIGNING_SECRET`. The webhook route verifies Clerk's signature and is mounted before JSON parsing and user-session authentication.
 
+When a password account and a social provider use the same verified email, the webhook stores both Clerk IDs as identities of one local user profile. This prevents separate quiz data and profile records when switching between sign-in methods. Enable account linking in Clerk for a fully unified Clerk login experience; the server alias handles Clerk accounts that may already exist separately.
+
 Run the WebSocket integration test with `npm test`.
 
 ```ts

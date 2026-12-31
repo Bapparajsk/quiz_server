@@ -23,21 +23,79 @@ export const handleClerkWebhook: RequestHandler = async (req, res) => {
     }
 
     switch (event.type) {
-        case "user.created":{
+        case "user.created":
+        case "user.updated": {
             const user = event.data;
+            const unsafeMetadata =
+                typeof user.unsafe_metadata === "object" && user.unsafe_metadata !== null
+                    ? user.unsafe_metadata
+                    : {};
+            const timezone =
+                typeof unsafeMetadata.timezone === "string"
+                    ? unsafeMetadata.timezone
+                    : "UTC";
+            const emailAddressId =
+                typeof user.primary_email_address_id === "string"
+                    ? user.primary_email_address_id
+                    : null;
+            const primaryEmail =
+                emailAddressId
+                    ? user.email_addresses?.find((item) => item.id === emailAddressId)
+                    : user.email_addresses?.[0];
+            const email =
+                typeof primaryEmail?.email_address === "string"
+                    ? primaryEmail.email_address.trim().toLowerCase()
+                    : null;
 
-            const timezone = typeof user.unsafe_metadata.timezone === "string" ? user.unsafe_metadata.timezone : "UTC";
+            const existingIdentity = await prisma.clerkIdentity.findUnique({
+                where: { clerk_user_id: user.id },
+                select: { user_id: true },
+            });
+            let userProfile = existingIdentity
+                ? await prisma.user.findUnique({ where: { id: existingIdentity.user_id } })
+                : await prisma.user.findUnique({
+                    where: { clerk_user_id: user.id },
+                });
 
-            const userProfile = await prisma.user.upsert({
+            if (!userProfile && email) {
+                userProfile = await prisma.user.findUnique({
+                    where: { email },
+                });
+            }
+
+            if (!userProfile) {
+                userProfile = await prisma.user.create({
+                    data: {
+                        clerk_user_id: user.id,
+                        email,
+                        timezone,
+                    },
+                });
+            } else {
+                userProfile = await prisma.user.update({
+                    where: { id: userProfile.id },
+                    data: {
+                        email: userProfile.email ?? email,
+                        timezone: userProfile.timezone === "UTC" ? timezone : userProfile.timezone,
+                    },
+                });
+            }
+
+            await prisma.clerkIdentity.upsert({
                 where: { clerk_user_id: user.id },
                 create: {
                     clerk_user_id: user.id,
-                    timezone: timezone,
+                    user_id: userProfile.id,
                 },
-                update: { },
+                update: {
+                    user_id: userProfile.id,
+                },
             });
             await initQuizExplorer(userProfile.id);
-            await invalidateUserCache(user.id);
+            await Promise.all([
+                invalidateUserCache(user.id),
+                invalidateUserCache(userProfile.clerk_user_id),
+            ]);
             break;
         }
         case "user.deleted": {
@@ -47,9 +105,40 @@ export const handleClerkWebhook: RequestHandler = async (req, res) => {
                 return;
             }
 
-            await prisma.user.deleteMany({
+            const identity = await prisma.clerkIdentity.findUnique({
+                where: { clerk_user_id: clerkUserId },
+                select: { user_id: true },
+            });
+            await prisma.clerkIdentity.deleteMany({
                 where: { clerk_user_id: clerkUserId },
             });
+
+            if (identity) {
+                const canonicalUser = await prisma.user.findUnique({
+                    where: { id: identity.user_id },
+                    select: { id: true, clerk_user_id: true },
+                });
+                if (canonicalUser?.clerk_user_id === clerkUserId) {
+                    const remainingIdentity = await prisma.clerkIdentity.findFirst({
+                        where: { user_id: canonicalUser.id },
+                        select: { clerk_user_id: true },
+                    });
+                    if (!remainingIdentity) {
+                        await prisma.user.delete({
+                            where: { id: canonicalUser.id },
+                        });
+                    } else {
+                        await prisma.user.update({
+                            where: { id: canonicalUser.id },
+                            data: { clerk_user_id: remainingIdentity.clerk_user_id },
+                        });
+                    }
+                }
+            } else {
+                await prisma.user.deleteMany({
+                    where: { clerk_user_id: clerkUserId },
+                });
+            }
             await invalidateUserCache(clerkUserId);
             break;
         }

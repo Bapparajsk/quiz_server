@@ -48,9 +48,28 @@ export async function getUserByClerkId(
         }
     }
 
+    const identity = await prisma.clerkIdentity.findUnique({
+        where: { clerk_user_id: clerkUserId },
+        select: { user_id: true },
+    });
+    const canonicalUserId = identity?.user_id;
+    const canonicalUser = canonicalUserId
+        ? await prisma.user.findUnique({
+            where: { id: canonicalUserId },
+            select: { id: true },
+        })
+        : await prisma.user.findUnique({
+            where: { clerk_user_id: clerkUserId },
+            select: { id: true },
+        });
+
+    if (!canonicalUser) {
+        return null;
+    }
+
     const user = await prisma.user.findUnique({
         relationLoadStrategy: "join",
-        where: { clerk_user_id: clerkUserId },
+        where: { id: canonicalUser.id },
         include: {
             quiz_explorer: true,
             academic_information: true,

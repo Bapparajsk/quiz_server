@@ -3,7 +3,7 @@ import { getUserIdByClerkId, getSubjectProgress } from "@/services/user";
 import { AppError } from "@/utils/appError";
 
 export const getSubjectProgressForMe: RequestHandler = async (req, res) => {
-    const userId = await getUserIdByClerkId(req.userId);
+    const userId = req.internalUserId ?? await getUserIdByClerkId(req.userId);
     if (!userId) {
         throw new AppError("User profile not found", 404);
     }

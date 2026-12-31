@@ -1,11 +1,13 @@
 import { getAuth } from "@clerk/express";
 import type { RequestHandler } from "express";
 import { devConfig } from "@/config/dev.js";
+import { resolveUserIdByClerkId } from "@/services/user/user-identity.service";
 
-export const authMiddleware: RequestHandler = (req, res, next) => {
+export const authMiddleware: RequestHandler = async (req, res, next) => {
 
     if (devConfig.skipAuth) {
         req.userId = devConfig.userId;
+        req.internalUserId = await resolveUserIdByClerkId(devConfig.userId);
         return next();
     }
 
@@ -17,5 +19,6 @@ export const authMiddleware: RequestHandler = (req, res, next) => {
     }
 
     req.userId = userId;
+    req.internalUserId = await resolveUserIdByClerkId(userId);
     next();
 };

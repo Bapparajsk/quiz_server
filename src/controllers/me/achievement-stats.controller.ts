@@ -6,7 +6,7 @@ import { AppError } from "@/utils/appError";
 import { getLocalDate } from "@/utils/date";
 
 export const getAchievementStatsForMe: RequestHandler = async (req, res) => {
-    const userId = await getUserIdByClerkId(req.userId);
+    const userId = req.internalUserId ?? await getUserIdByClerkId(req.userId);
     if (!userId) {
         throw new AppError("User profile not found", 404);
     }

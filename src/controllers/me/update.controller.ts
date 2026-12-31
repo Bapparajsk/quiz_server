@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { AppError } from "@/utils/appError";
 import type { UpdateUserInput } from "@/zod/user";
 import { invalidateUserCache, } from "@/services/user";
+import { resolveUserIdByClerkId } from "@/services/user/user-identity.service";
 
 export const updateMe: RequestHandler = async (req, res) => {
     const data: UpdateUserInput = req.body;
@@ -12,12 +13,11 @@ export const updateMe: RequestHandler = async (req, res) => {
     }
 
     await prisma.$transaction(async (tx) => {
-        const user = await tx.user.findUnique({
-            where: { clerk_user_id: req.userId },
-            select: { id: true },
-        });
+        const userId =
+            req.internalUserId ??
+            await resolveUserIdByClerkId(req.userId);
 
-        if (!user) {
+        if (!userId) {
             throw new AppError("User profile not found", 404);
         }
 
@@ -29,7 +29,7 @@ export const updateMe: RequestHandler = async (req, res) => {
 
         if (Object.keys(userFields).length > 0) {
             await tx.user.update({
-                where: { clerk_user_id: req.userId },
+                where: { id: userId },
                 data: userFields,
             });
         }
@@ -37,11 +37,11 @@ export const updateMe: RequestHandler = async (req, res) => {
         if (academic_information) {
             await tx.academicInformation.upsert({
                 where: {
-                    user_id: user.id,
+                    user_id: userId,
                 },
                 update: academic_information,
                 create: {
-                    user_id: user.id,
+                    user_id: userId,
                     ...academic_information,
                 },
             });
@@ -51,10 +51,10 @@ export const updateMe: RequestHandler = async (req, res) => {
             const { college_name, location } = college_information;
 
             await tx.collegeInformation.upsert({
-                where: { user_id: user.id },
+                where: { user_id: userId },
                 update: college_information,
                 create: {
-                    user_id: user.id,
+                    user_id: userId,
                     college_name: college_name!,
                     location: location!,
                     principal_name: college_information.principal_name,
