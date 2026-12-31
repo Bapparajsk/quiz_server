@@ -29,13 +29,17 @@ export type FinalizeAttemptResult =
   | { status: "COMPLETED"; result: AttemptResult };
 
 function isSerializationConflict(error: unknown): boolean {
-  return typeof error === "object"
-    && error !== null
-    && "code" in error
-    && error.code === "P2034";
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "P2034"
+  );
 }
 
-export function buildUnattemptedQuizResult(result: AttemptResult): AttemptResult {
+export function buildUnattemptedQuizResult(
+  result: AttemptResult,
+): AttemptResult {
   return {
     ...result,
     isFirstAttempt: false,
@@ -112,125 +116,129 @@ export async function finalizeQuizAttempt(
       completedAt: new Date(),
       ...(answers.length > 0
         ? {
-          answers: {
-            create: answers.map((answer) => ({
-              question_id: answer.questionId,
-              is_correct: answer.isCorrect,
-              points_awarded: answer.pointsAwarded,
-              selected_options: {
-                create: answer.selectedOptionIds.map((optionId) => ({ option_id: optionId })),
-              },
-            })),
-          },
-        }
+            answers: {
+              create: answers.map((answer) => ({
+                question_id: answer.questionId,
+                is_correct: answer.isCorrect,
+                points_awarded: answer.pointsAwarded,
+                selected_options: {
+                  create: answer.selectedOptionIds.map((optionId) => ({
+                    option_id: optionId,
+                  })),
+                },
+              })),
+            },
+          }
         : {}),
     };
 
     let persistedAttempt;
     for (let retry = 0; ; retry += 1) {
       try {
-        persistedAttempt = await prisma.$transaction(async (tx) => {
-          const existingAttempt = await tx.quizAttempt.findUnique({
-            where: { id: attemptId },
-            select: {
-              status: true,
-              isFirstAttempt: true,
-              score: true,
-              correct: true,
-              incorrect: true,
-              accuracy: true,
-            },
-          });
+        persistedAttempt = await prisma.$transaction(
+          async (tx) => {
+            const existingAttempt = await tx.quizAttempt.findUnique({
+              where: { id: attemptId },
+              select: {
+                status: true,
+                isFirstAttempt: true,
+                score: true,
+                correct: true,
+                incorrect: true,
+                accuracy: true,
+              },
+            });
 
-          if (existingAttempt) {
-            return {
-              attempt: existingAttempt,
-              answered: await tx.quizAnswer.count({ where: { attempt_id: attemptId } }),
-            };
-          }
-
-          const previousCompletedAttempt = await tx.quizAttempt.findFirst({
-            where: {
-              quiz_id: session.quizId,
-              user_id: session.internalUserId,
-              status: "COMPLETED",
-            },
-            select: { id: true },
-          });
-
-          const attempt = await tx.quizAttempt.create({
-            data: {
-              ...createAttemptData,
-              isFirstAttempt: previousCompletedAttempt === null,
-            },
-            select: {
-              status: true,
-              isFirstAttempt: true,
-              score: true,
-              correct: true,
-              incorrect: true,
-              accuracy: true,
-            },
-          });
-
-          if (previousCompletedAttempt) {
-            if (updateStreak) {
-              await updateUserStreak(tx, session.internalUserId);
+            if (existingAttempt) {
+              return {
+                attempt: existingAttempt,
+                answered: await tx.quizAnswer.count({
+                  where: { attempt_id: attemptId },
+                }),
+              };
             }
-            return { attempt, answered: result.answered };
-          }
 
-          const explorer = await tx.quizExplorer.upsert({
-            where: { user_id: session.internalUserId },
-            create: { user_id: session.internalUserId },
-            update: {},
-            select: {
-              level: true,
-              solved: true,
-              accuracy: true,
-              currentXP: true,
-              nextLevelXP: true,
-            },
-          });
-          const [totalAnsweredQuestions, totalCorrectAnswers] =
-            await Promise.all([
-              tx.quizAnswer.count({
-                where: { attempt: { user_id: session.internalUserId } },
-              }),
-              tx.quizAnswer.count({
-                where: {
-                  attempt: { user_id: session.internalUserId },
-                  is_correct: true,
-                },
-              }),
-            ]);
+            const previousCompletedAttempt = await tx.quizAttempt.findFirst({
+              where: {
+                quiz_id: session.quizId,
+                user_id: session.internalUserId,
+                status: "COMPLETED",
+              },
+              select: { id: true },
+            });
 
-          const xpAwarded = calculateQuizXP(
-            result.score,
-            result.correct,
-            session.totalQuestions,
-          );
-          const progress = calculateQuizExplorerProgress(
-            explorer,
-            {
+            const attempt = await tx.quizAttempt.create({
+              data: {
+                ...createAttemptData,
+                isFirstAttempt: previousCompletedAttempt === null,
+              },
+              select: {
+                status: true,
+                isFirstAttempt: true,
+                score: true,
+                correct: true,
+                incorrect: true,
+                accuracy: true,
+              },
+            });
+
+            if (previousCompletedAttempt) {
+              if (updateStreak) {
+                await updateUserStreak(tx, session.internalUserId);
+              }
+              return { attempt, answered: result.answered };
+            }
+
+            const explorer = await tx.quizExplorer.upsert({
+              where: { user_id: session.internalUserId },
+              create: { user_id: session.internalUserId },
+              update: {},
+              select: {
+                level: true,
+                solved: true,
+                accuracy: true,
+                currentXP: true,
+                nextLevelXP: true,
+              },
+            });
+            const [totalAnsweredQuestions, totalCorrectAnswers] =
+              await Promise.all([
+                tx.quizAnswer.count({
+                  where: { attempt: { user_id: session.internalUserId } },
+                }),
+                tx.quizAnswer.count({
+                  where: {
+                    attempt: { user_id: session.internalUserId },
+                    is_correct: true,
+                  },
+                }),
+              ]);
+
+            const xpAwarded = calculateQuizXP(
+              result.score,
+              result.correct,
+              session.totalQuestions,
+            );
+            const progress = calculateQuizExplorerProgress(explorer, {
               correctAnswersThisAttempt: result.correct,
               totalCorrectAnswers,
               totalAnsweredQuestions,
               xpAwarded,
-            },
-          );
+            });
 
-          await tx.quizExplorer.update({
-            where: { user_id: session.internalUserId },
-            data: progress,
-          });
+            await tx.quizExplorer.update({
+              where: { user_id: session.internalUserId },
+              data: progress,
+            });
 
-          if (updateStreak) {
-            await updateUserStreak(tx, session.internalUserId);
-          }
+            if (updateStreak) {
+              await updateUserStreak(tx, session.internalUserId);
+            }
 
-          return { attempt, answered: result.answered };
-        }, { isolationLevel: "Serializable" });
+            return { attempt, answered: result.answered };
+          },
+          { isolationLevel: "Serializable" },
+        );
         break;
       } catch (error) {
         if (!isSerializationConflict(error) || retry >= 2) {
@@ -267,7 +275,10 @@ export async function finalizeQuizAttempt(
     try {
       await restoreAttemptFinish(attemptId, originalStatus);
     } catch (restoreError) {
-      console.error("Failed to restore quiz attempt after finalization error:", restoreError);
+      console.error(
+        "Failed to restore quiz attempt after finalization error:",
+        restoreError,
+      );
     }
     throw error;
   }

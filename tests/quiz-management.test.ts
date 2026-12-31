@@ -124,7 +124,7 @@ test("attempt summary totals answers when finishing a quiz", () => {
   });
 });
 
-test("quiz score deducts one point for each wrong answer", () => {
+test("quiz score is proportional to accuracy", () => {
   assert.deepEqual(summarizeAttemptAnswers([
     {
       questionId: "question-1",
@@ -139,7 +139,7 @@ test("quiz score deducts one point for each wrong answer", () => {
       pointsAwarded: 0,
     },
   ], 2, 10), {
-    score: 9,
+    score: 5,
     correct: 1,
     incorrect: 1,
     accuracy: 50,
@@ -147,6 +147,14 @@ test("quiz score deducts one point for each wrong answer", () => {
     totalQuestions: 2,
     notAttempted: 0,
   });
+  assert.equal(summarizeAttemptAnswers([
+    {
+      questionId: "question-1",
+      selectedOptionIds: ["option-1"],
+      isCorrect: true,
+      pointsAwarded: 1,
+    },
+  ], 3, 10).score, 3.33);
 
   assert.equal(createQuizSchema.safeParse({
     title: "Quiz",

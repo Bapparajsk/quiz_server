@@ -312,17 +312,18 @@ export function summarizeAttemptAnswers(
   const incorrect = answers.filter((answer) => !answer.isCorrect).length;
   const answered = answers.length;
   const notAttempted = Math.max(questionCount - answered, 0);
+  const accuracy = questionCount === 0 ? 0 : (correct / questionCount) * 100;
   const score = answered === 0
     ? 0
     : quizPoint === undefined
     ? answers.reduce((total, answer) => total + answer.pointsAwarded, 0)
-    : Math.max(0, quizPoint - incorrect);
+    : Math.round((quizPoint * accuracy / 100) * 100) / 100;
 
   return {
     score,
     correct,
     incorrect,
-    accuracy: questionCount === 0 ? 0 : (correct / questionCount) * 100,
+    accuracy,
     answered,
     totalQuestions: questionCount,
     notAttempted,

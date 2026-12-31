@@ -22,13 +22,11 @@ export const handleClerkWebhook: RequestHandler = async (req, res) => {
         return;
     }
 
-
     switch (event.type) {
         case "user.created":{
             const user = event.data;
 
-            const timezone = typeof user.unsafe_metadata.timezone === "string" 
-                                        ? user.unsafe_metadata.timezone : "UTC";
+            const timezone = typeof user.unsafe_metadata.timezone === "string" ? user.unsafe_metadata.timezone : "UTC";
 
             const userProfile = await prisma.user.upsert({
                 where: { clerk_user_id: user.id },
