@@ -3,6 +3,7 @@ import { redis } from "@/lib/redis";
 import { redisConfig } from "@/config/redis";
 
 export type TopUser = {
+    clerk_user_id: string;
     name: string;
     avatar: string;
     currentXP: number;
@@ -63,6 +64,7 @@ export async function getTopUsersByXP(): Promise<TopUser[]> {
             currentXP: true,
             user: {
                 select: {
+                    clerk_user_id: true,
                     name: true,
                     email: true,
                     avatar: true,
@@ -72,6 +74,7 @@ export async function getTopUsersByXP(): Promise<TopUser[]> {
     });
 
     const users = explorers.map((explorer): TopUser => ({
+        clerk_user_id: explorer.user.clerk_user_id,
         name: explorer.user.name
             ?? explorer.user.email?.split("@")[0]
             ?? "User",
