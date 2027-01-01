@@ -4,6 +4,7 @@ import { redisConfig } from "@/config/redis.js";
 import { UserModel } from "@/types/models";
 import { initQuizExplorer } from "@/services/user/user-quiz-explorer.service.js";
 import { invalidateUserIdentityCache } from "@/services/user/user-identity.service";
+import { invalidateTopUsersCache } from "@/services/user/top-users.service";
 
 type CachedUser = Omit<UserModel, "createdAt" | "updatedAt"> & {
     createdAt: string;
@@ -104,6 +105,7 @@ export async function invalidateUserCache(clerkUserId: string): Promise<void> {
         await Promise.all([
             redis.del(getUserCacheKey(clerkUserId)),
             invalidateUserIdentityCache(clerkUserId),
+            invalidateTopUsersCache(),
         ]);
     } catch (error) {
         console.error("User cache invalidation failed:", error);

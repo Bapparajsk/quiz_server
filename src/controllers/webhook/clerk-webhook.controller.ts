@@ -45,6 +45,10 @@ export const handleClerkWebhook: RequestHandler = async (req, res) => {
                 typeof primaryEmail?.email_address === "string"
                     ? primaryEmail.email_address.trim().toLowerCase()
                     : null;
+            const name = [user.first_name, user.last_name]
+                .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
+                .join(" ")
+                .trim() || null;
 
             const existingIdentity = await prisma.clerkIdentity.findUnique({
                 where: { clerk_user_id: user.id },
@@ -67,6 +71,7 @@ export const handleClerkWebhook: RequestHandler = async (req, res) => {
                     data: {
                         clerk_user_id: user.id,
                         email,
+                        name,
                         timezone,
                     },
                 });
@@ -75,6 +80,7 @@ export const handleClerkWebhook: RequestHandler = async (req, res) => {
                     where: { id: userProfile.id },
                     data: {
                         email: userProfile.email ?? email,
+                        name: userProfile.name ?? name,
                         timezone: userProfile.timezone === "UTC" ? timezone : userProfile.timezone,
                     },
                 });
